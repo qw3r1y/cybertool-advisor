@@ -111,7 +111,7 @@ function sortAgents(list: Agent[], k: SortKey) {
   return s
 }
 
-const TODAY = new Date('2026-11-28T00:00:00Z').getTime()
+const TODAY = Date.now()
 function ago(date: string, lang: Lang) {
   const days = Math.max(0, Math.round((TODAY - new Date(date).getTime()) / 86400000))
   if (days === 0) return lang === 'tr' ? 'bugün' : 'today'
