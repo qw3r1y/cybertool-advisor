@@ -4,22 +4,28 @@ import { AgentProfile } from './components/AgentProfile'
 import { Catalog } from './components/Catalog'
 import { Compare } from './components/Compare'
 import { Environment } from './components/Environment'
+import { CommandPalette } from './components/CommandPalette'
+import { Scenarios } from './components/Scenarios'
 import { Hanko } from './components/art'
 import { cx } from './components/ui'
-import { agentById, agents } from './data/agents'
+import { agentById, agents, statsUpdatedAt } from './data/agents'
+import { questions } from './data/questions'
+import { scenarios } from './data/scenarios'
 import { useLang, type StringKey } from './lib/i18n'
-import { emptyAnswers, normalizeAnswers, type Answers } from './lib/score'
+import { readSharedAnswers } from './lib/share'
+import { answeredCount, emptyAnswers, normalizeAnswers, scoreAgent, type Answers } from './lib/score'
 
-type View = 'advisor' | 'catalog' | 'compare' | 'env'
+type View = 'advisor' | 'scenarios' | 'catalog' | 'compare' | 'env'
 const NAV: { v: View; k: StringKey; kanji: string }[] = [
   { v: 'advisor', k: 'navAdvisor', kanji: '選' },
+  { v: 'scenarios', k: 'navScenarios', kanji: '策' },
   { v: 'catalog', k: 'navCatalog', kanji: '録' },
   { v: 'compare', k: 'navCompare', kanji: '比' },
   { v: 'env', k: 'navEnv', kanji: '陣' },
 ]
 
 function readHash(): View {
-  const h = location.hash.replace('#/', '') as View
+  const h = location.hash.replace('#/', '').split('?')[0] as View
   return NAV.some((n) => n.v === h) ? h : 'advisor'
 }
 
@@ -44,6 +50,53 @@ export default function App() {
   const [step, setStep] = usePersist<number>('cta-step-v2', -1)
   const [compare, setCompare] = usePersist<string[]>('cta-compare', [])
   const [open, setOpen] = useState<string | null>(null)
+  const [palette, setPalette] = useState(false)
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setPalette((v) => !v)
+      } else if (e.key === '/' && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) {
+        e.preventDefault()
+        setPalette(true)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  const applyScenario = useCallback(
+    (a: Answers) => {
+      setAnswers(a)
+      setStep(questions.length)
+      location.hash = '#/advisor'
+    },
+    [setAnswers, setStep],
+  )
+  const compareThese = useCallback(
+    (ids: string[]) => {
+      setCompare(ids.slice(0, 5))
+      location.hash = '#/compare'
+    },
+    [setCompare],
+  )
+  const pages = useMemo(() => NAV.map((n) => ({ label: t(n.k), kanji: n.kanji, go: () => (location.hash = `#/${n.v}`) })), [t])
+
+  // A shared link (#/advisor?r=...) opens straight on those results.
+  useEffect(() => {
+    const apply = () => {
+      const shared = readSharedAnswers()
+      if (shared) {
+        setAnswers(shared)
+        setStep(questions.length)
+        history.replaceState(null, '', '#/advisor') // keep later edits from being overwritten on reload
+      }
+    }
+    apply()
+    window.addEventListener('hashchange', apply)
+    return () => window.removeEventListener('hashchange', apply)
+  }, [setAnswers, setStep])
 
   useEffect(() => {
     const on = () => setView(readHash())
@@ -68,7 +121,7 @@ export default function App() {
         {lang === 'tr' ? 'İçeriğe geç' : 'Skip to content'}
       </a>
 
-      <header className="relative border-b border-rule bg-ink/80 backdrop-blur lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:border-r lg:border-b-0 lg:bg-transparent lg:backdrop-blur-none">
+      <header className="no-print relative border-b border-rule bg-ink/80 backdrop-blur lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:border-r lg:border-b-0 lg:bg-transparent lg:backdrop-blur-none">
         <div className="flex items-center justify-between gap-4 px-5 py-4 lg:block lg:px-7 lg:pt-9">
           <a href="#/advisor" onClick={() => setStep(-1)} className="flex items-center gap-3.5">
             <Hanko char="侍" size={46} />
@@ -81,7 +134,15 @@ export default function App() {
           <LangSwitch className="lg:hidden" />
         </div>
 
-        <nav aria-label="Main" className="overflow-x-auto px-3 pb-3 lg:mt-8 lg:px-4">
+        <div className="hidden px-4 lg:mt-7 lg:block">
+          <button type="button" onClick={() => setPalette(true)} className="flex w-full items-center gap-2.5 border border-rule-2 bg-deck px-3 py-2 text-left text-sm text-dim hover:border-fg hover:text-fg">
+            <span aria-hidden className="kanji text-shu">探</span>
+            <span className="flex-1">{lang === 'tr' ? 'Ara' : 'Search'}</span>
+            <kbd className="border border-rule-2 px-1.5 text-[11px] text-faint">Ctrl K</kbd>
+          </button>
+        </div>
+
+        <nav aria-label="Main" className="overflow-x-auto px-3 pb-3 lg:mt-3 lg:overflow-visible lg:px-4">
           <ul className="flex gap-1 lg:flex-col lg:gap-0.5">
             {NAV.map((n) => {
               const on = view === n.v
@@ -107,10 +168,12 @@ export default function App() {
         </nav>
 
         <div className="mt-auto hidden px-7 pb-8 lg:block">
-          <span aria-hidden className="kanji vertical mb-6 block text-[13px] tracking-[0.5em] text-faint">人工知能侵入試験</span>
+          <span aria-hidden className="kanji vertical mb-6 hidden text-[13px] tracking-[0.5em] text-faint [@media(min-height:860px)]:block">人工知能侵入試験</span>
           <LangSwitch />
           <p className="mt-5 text-sm text-faint">
             {t('verifiedOn')}: <span className="tabular text-dim">{verified}</span>
+            <br />
+            {lang === 'tr' ? 'GitHub istatistikleri' : 'GitHub stats'}: <span className="tabular text-dim">{statsUpdatedAt}</span>
             <br />
             {agents.length} {lang === 'tr' ? 'ajan' : 'agents'}
           </p>
@@ -120,13 +183,27 @@ export default function App() {
 
       <main id="main" className="min-w-0 px-5 py-8 sm:px-8 lg:px-14 lg:py-12">
         {view === 'advisor' && <Advisor answers={answers} setAnswers={setAnswers} step={step} setStep={setStep} compare={compare} onToggleCompare={toggleCompare} onOpen={setOpen} />}
+        {view === 'scenarios' && <Scenarios onUse={applyScenario} onCompare={compareThese} onOpen={setOpen} />}
         {view === 'catalog' && <Catalog compare={compare} onToggleCompare={toggleCompare} onOpen={setOpen} />}
-        {view === 'compare' && <Compare compare={compare} setCompare={setCompare} onOpen={setOpen} />}
+        {view === 'compare' && <Compare compare={compare} setCompare={setCompare} onOpen={setOpen} answers={answers} />}
         {view === 'env' && <Environment onOpen={setOpen} />}
         <p className="mt-16 border-l-2 border-shu/60 pl-3 text-[13px] text-faint lg:hidden">{t('authorized')}</p>
       </main>
 
-      {open && agentById[open] && <AgentProfile agent={agentById[open]} onClose={close} compare={compare} onToggleCompare={toggleCompare} />}
+      <CommandPalette
+        open={palette}
+        onClose={() => setPalette(false)}
+        pages={pages}
+        onAgent={(id) => setOpen(id)}
+        onScenario={(id) => {
+          const sc = scenarios.find((x) => x.id === id)
+          if (sc) applyScenario(sc.answers)
+        }}
+      />
+
+      {open && agentById[open] && (
+        <AgentProfile agent={agentById[open]} fit={answeredCount(answers) > 0 ? scoreAgent(agentById[open], answers) : null} onClose={close} compare={compare} onToggleCompare={toggleCompare} />
+      )}
     </div>
   )
 

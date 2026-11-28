@@ -149,6 +149,10 @@
   from { transform: translate(0, 0); }
   to { transform: translate(7px, 9px); }
 }
+@keyframes drawer-in {
+  from { opacity: 0; transform: translateX(48px); }
+  to { opacity: 1; transform: none; }
+}
 @keyframes drift {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-6px); }
@@ -195,6 +199,9 @@
   .split-bot {
     animation: split-bot 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.95s both;
   }
+  .drawer-in {
+    animation: drawer-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
   .drift {
     animation: drift 6s ease-in-out infinite;
   }
@@ -204,6 +211,15 @@
 .choice[aria-checked='true'] .c-label { color: var(--color-paper); }
 .choice[aria-checked='true'] .c-hint { color: color-mix(in oklab, var(--color-paper) 85%, transparent); }
 .choice[aria-checked='true'] .c-index { color: var(--color-paper); }
+
+@media print {
+  body { background: #fff !important; }
+  .no-print, [role='dialog'] { display: none !important; }
+  main { padding: 0 !important; }
+  .plate, .plate-sm { clip-path: none !important; }
+  details > *:not(summary) { display: block !important; }
+  @page { margin: 14mm; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *,

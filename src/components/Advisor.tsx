@@ -28,7 +28,6 @@ export function Advisor({ answers, setAnswers, step, setStep, compare, onToggleC
       <Results
         results={results}
         answers={answers}
-        onEdit={() => setStep(0)}
         onReset={() => {
           setAnswers({ ...emptyAnswers })
           setStep(0)

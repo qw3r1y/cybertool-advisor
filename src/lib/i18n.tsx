@@ -5,6 +5,7 @@ const strings = {
   appName: { en: 'CyberTool Advisor', tr: 'CyberTool Advisor' },
   appScope: { en: 'AI pentest agents only', tr: 'Yalnızca AI pentest ajanları' },
   navAdvisor: { en: 'Find an agent', tr: 'Ajan bul' },
+  navScenarios: { en: 'Scenarios', tr: 'Senaryolar' },
   navCatalog: { en: 'Catalog', tr: 'Katalog' },
   navCompare: { en: 'Compare', tr: 'Karşılaştır' },
   navEnv: { en: 'My environment', tr: 'Ortamım' },

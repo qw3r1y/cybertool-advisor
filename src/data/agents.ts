@@ -1,12 +1,14 @@
-import type { Agent } from './types'
+import live from './live.json'
+import type { Agent, Maintenance } from './types'
 
 // Every entry was checked against the project's GitHub README and repository
-// metadata on the date in `lastVerified`. Star counts and release tags are a
-// snapshot of that day. Fields the sources do not state are `null`.
+// metadata on the date in `lastVerified`. Fields the sources do not state are `null`.
+// Stars, last push, latest release and the archived flag are refreshed weekly
+// into live.json by scripts/update-stats.mjs and override the snapshot below.
 
 const V = '2026-11-27'
 
-export const agents: Agent[] = [
+const verified: Agent[] = [
   {
     id: 'strix',
     name: 'Strix',
@@ -916,5 +918,30 @@ export const agents: Agent[] = [
     lastVerified: V,
   },
 ]
+
+type Live = { stars: number; lastPush: string; archived: boolean; latestRelease: { tag: string; date: string } | null }
+const liveRepos = live.repos as Record<string, Live>
+
+/** Active if code was pushed in the last 90 days, slowing otherwise; archived wins. */
+function maintenanceFrom(l: Live): Maintenance {
+  if (l.archived) return 'archived'
+  const days = (Date.now() - new Date(l.lastPush).getTime()) / 86400000
+  return days <= 90 ? 'active' : 'slowing'
+}
+
+export const statsUpdatedAt: string = live.updatedAt
+
+export const agents: Agent[] = verified.map((a) => {
+  const l = liveRepos[a.id]
+  if (!l) return a
+  return {
+    ...a,
+    stars: l.stars,
+    lastPush: l.lastPush,
+    // Keep a non-GitHub release (e.g. PyPI) when GitHub has none.
+    latestRelease: l.latestRelease ?? a.latestRelease,
+    maintenance: maintenanceFrom(l),
+  }
+})
 
 export const agentById = Object.fromEntries(agents.map((a) => [a.id, a])) as Record<string, Agent>
