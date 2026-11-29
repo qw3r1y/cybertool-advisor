@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { agents } from '../data/agents'
-import type { Agent, Classification, L10n, Lang } from '../data/types'
+import type { Agent, Classification, L10n } from '../data/types'
+import { isSilent } from '../lib/insights'
 import { useLang } from '../lib/i18n'
 import { TARGET_LABEL } from './AgentProfile'
-import { Brush } from './art'
-import { autonomyKey, cx, MaintTag, setupKey, Stars, Tag } from './ui'
+import { emblem } from '../data/emblems'
+import { EmptyState, Hanko } from './art'
+import { AccessBoxes, ago, Dots, Mark } from './marks'
+import { autonomyKey, Btn, CompareButton, cx, ToneDot } from './ui'
 
 export const CLASS_LABEL: Record<Classification, L10n> = {
   'fully-autonomous': { en: 'Fully autonomous', tr: 'Tamamen otonom' },
@@ -111,17 +114,7 @@ function sortAgents(list: Agent[], k: SortKey) {
   return s
 }
 
-const TODAY = Date.now()
-function ago(date: string, lang: Lang) {
-  const days = Math.max(0, Math.round((TODAY - new Date(date).getTime()) / 86400000))
-  if (days === 0) return lang === 'tr' ? 'bugün' : 'today'
-  if (days < 31) return lang === 'tr' ? `${days} gün önce` : `${days}d ago`
-  const m = Math.round(days / 30)
-  return lang === 'tr' ? `${m} ay önce` : `${m} mo ago`
-}
 
-const ACCESS_SHORT = { black: 'B', white: 'W', grey: 'G' } as const
-const ACCESS_FULL = { black: 'Black-box', white: 'White-box', grey: 'Grey-box' } as const
 
 export function Catalog({ compare, onToggleCompare, onOpen }: { compare: string[]; onToggleCompare: (id: string) => void; onOpen: (id: string) => void }) {
   const { t, l, lang } = useLang()
@@ -150,9 +143,7 @@ export function Catalog({ compare, onToggleCompare, onOpen }: { compare: string[
 
   return (
     <div className="pb-24">
-      <p aria-hidden className="kanji text-[2.2rem] text-shu">録</p>
       <h1 className="display mt-2 text-[clamp(2.1rem,4.4vw,3.6rem)]">{t('catalogTitle')}</h1>
-      <Brush className="mt-3 h-3 w-40 text-shu" />
       <p className="mt-4 max-w-[64ch] text-dim">{t('catalogLead')}</p>
 
       {/* Toolbar */}
@@ -196,7 +187,7 @@ export function Catalog({ compare, onToggleCompare, onOpen }: { compare: string[
         <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={L('Active filters', 'Aktif filtreler')}>
           {QUICK_ALL.filter((x) => quick.includes(x.id)).map((x) => (
             <li key={x.id} className="ink-in">
-              <button type="button" onClick={() => toggleQuick(x.id)} className="group flex items-center gap-2 bg-fg py-1 pr-2 pl-3 text-sm text-paper hover:bg-shu">
+              <button type="button" onClick={() => toggleQuick(x.id)} className="group flex items-center gap-2 bg-fg py-1 pr-2 pl-3 text-sm text-paper hover:bg-shu hover:text-onshu">
                 {l(x.label)}
                 <span aria-hidden className="text-paper/60 group-hover:text-paper">✕</span>
                 <span className="sr-only">{L('Remove filter', 'Filtreyi kaldır')}</span>
@@ -218,22 +209,39 @@ export function Catalog({ compare, onToggleCompare, onOpen }: { compare: string[
       </div>
 
       {list.length === 0 ? (
-        <p className="plate mt-4 border border-dashed border-rule-2 bg-deck p-8 text-dim">{t('noResults')}</p>
+        <div className="plate mt-4 border border-dashed border-rule-2 bg-deck">
+          <EmptyState
+            title={L('No agent fits every filter', 'Tüm filtrelere uyan ajan yok')}
+            text={L('Remove a filter to widen the list.', 'Listeyi genişletmek için bir filtreyi kaldır.')}
+            action={<Btn onClick={() => { setQuick([]); setQ('') }} className="mt-1">{t('clearFilters')}</Btn>}
+          />
+        </div>
       ) : view === 'cards' ? (
-        <ul className="mt-4 grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
-          {list.map((a) => <AgentCard key={a.id} a={a} inCompare={compare.includes(a.id)} full={compare.length >= 5} onToggleCompare={onToggleCompare} onOpen={onOpen} />)}
-        </ul>
+        <>
+          {/* Phones: compact rows, one agent per line. */}
+          <ul className="mt-5 divide-y divide-rule border-y border-rule md:hidden">
+            {list.map((a) => (
+              <AgentRow key={a.id} a={a} inCompare={compare.includes(a.id)} full={compare.length >= 5} onToggleCompare={onToggleCompare} onOpen={onOpen} />
+            ))}
+          </ul>
+          {/* Wider screens: asymmetric bento, the first agent in the current order gets a wide feature tile. */}
+          <ul className="mt-6 hidden grid-flow-dense gap-5 md:grid md:grid-cols-2 xl:grid-cols-3">
+            {list.map((a, i) => (
+              <AgentCard key={a.id} a={a} feature={i === 0 && list.length > 2} index={i} inCompare={compare.includes(a.id)} onToggleCompare={onToggleCompare} onOpen={onOpen} />
+            ))}
+          </ul>
+        </>
       ) : (
         <AgentTable list={list} sort={sort} setSort={setSort} compare={compare} onToggleCompare={onToggleCompare} onOpen={onOpen} />
       )}
 
       {compare.length > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-fg bg-fg text-paper lg:left-[256px]">
+        <div className="fixed inset-x-0 bottom-[calc(60px+env(safe-area-inset-bottom))] z-40 border-t border-fg bg-fg text-paper lg:bottom-0 lg:left-[256px]">
           <div className="flex flex-wrap items-center gap-3 px-5 py-3 sm:px-8 lg:px-14">
             <span className="kanji text-xl text-shu">比</span>
             <span className="text-sm">{L(`${compare.length} selected to compare`, `Karşılaştırmak için ${compare.length} ajan seçildi`)}</span>
             <span className="hidden truncate text-sm text-paper/70 md:inline">{compare.map((id) => agents.find((a) => a.id === id)?.name).join(', ')}</span>
-            <a href="#/compare" className="plate-sm ml-auto bg-shu px-5 py-2 text-sm font-bold text-paper hover:bg-[#931a2f]">
+            <a href="#/compare" className="plate-sm ml-auto bg-shu px-5 py-2 text-sm font-bold text-onshu hover:bg-[#931a2f]">
               {compare.length < 2 ? L('Pick one more', 'Bir tane daha seç') : L('Compare now', 'Şimdi karşılaştır')}
             </a>
           </div>
@@ -273,13 +281,13 @@ function FilterMenu({ g, active, onToggle, countFor }: { g: (typeof QUICK)[numbe
         aria-haspopup="true"
         onClick={() => setOpen(!open)}
         className={cx(
-          'flex items-center gap-2.5 border py-2 pr-3 pl-2.5 text-[15px] transition-colors',
+          'flex items-center gap-2.5 border py-2 pr-3 pl-2.5 text-[16px] transition-colors',
           n ? 'border-fg bg-fg text-paper' : open ? 'border-fg bg-deck' : 'border-rule-2 bg-deck hover:border-fg',
         )}
       >
-        <span aria-hidden className={cx('kanji text-[17px]', n ? 'text-shu' : 'text-faint')}>{g.kanji}</span>
+        <span aria-hidden className={cx('kanji text-[17px]', n ? 'text-shu-on-ink' : 'text-faint')}>{g.kanji}</span>
         {l(g.group)}
-        {n > 0 && <span className="tabular grid size-5 place-items-center bg-shu text-[12px] text-paper">{n}</span>}
+        {n > 0 && <span className="tabular grid size-5 place-items-center bg-shu text-[13.5px] text-onshu">{n}</span>}
         <span aria-hidden className={cx('ml-0.5 size-[7px] border-r-[1.5px] border-b-[1.5px] border-current transition-transform', open ? 'translate-y-0.5 -rotate-[135deg]' : '-translate-y-0.5 rotate-45')} />
       </button>
       {open && (
@@ -305,11 +313,11 @@ function FilterMenu({ g, active, onToggle, countFor }: { g: (typeof QUICK)[numbe
                   )}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className={cx('block text-[15px]', on && 'font-bold')}>{l(x.label)}</span>
-                  {x.hint && <span className="block text-[13px] leading-snug text-faint">{l(x.hint)}</span>}
+                  <span className={cx('block text-[16px]', on && 'font-bold')}>{l(x.label)}</span>
+                  {x.hint && <span className="block text-[14px] leading-snug text-faint">{l(x.hint)}</span>}
                 </span>
                 <span className="flex w-14 shrink-0 flex-col items-end gap-1">
-                  <span className="tabular text-[13px] text-dim">{c}</span>
+                  <span className="tabular text-[14px] text-dim">{c}</span>
                   <span aria-hidden className="h-[3px] w-full bg-rule">
                     <span className="block h-full bg-fg transition-[width] duration-300" style={{ width: `${(c / agents.length) * 100}%` }} />
                   </span>
@@ -323,87 +331,125 @@ function FilterMenu({ g, active, onToggle, countFor }: { g: (typeof QUICK)[numbe
   )
 }
 
-function Check({ on, full, onClick, label }: { on: boolean; full: boolean; onClick: () => void; label: string }) {
-  return (
-    <label className={cx('flex cursor-pointer items-center gap-2 text-sm select-none', full && !on && 'cursor-not-allowed opacity-40')}>
-      <input type="checkbox" checked={on} disabled={full && !on} onChange={onClick} className="size-4 accent-[var(--color-shu)]" />
-      <span className={on ? 'text-fg' : 'text-dim'}>{label}</span>
-    </label>
-  )
-}
 
-function Spec({ k, children }: { k: string; children: ReactNode }) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-[12px] text-faint">{k}</dt>
-      <dd className="mt-0.5 truncate text-[14px] font-medium">{children}</dd>
-    </div>
-  )
-}
 
-function Yes({ v, lang }: { v: boolean | null; lang: Lang }) {
-  if (v === null) return <span className="text-faint">{lang === 'tr' ? 'Bilinmiyor' : 'Unknown'}</span>
-  return v ? <span className="text-matcha">{lang === 'tr' ? 'Var' : 'Yes'}</span> : <span className="text-faint">{lang === 'tr' ? 'Yok' : 'No'}</span>
-}
 
-function AgentCard({ a, inCompare, full, onToggleCompare, onOpen }: { a: Agent; inCompare: boolean; full: boolean; onToggleCompare: (id: string) => void; onOpen: (id: string) => void }) {
-  const { t, l, lang } = useLang()
+function AgentRow({ a, inCompare, full, onToggleCompare, onOpen }: { a: Agent; inCompare: boolean; full: boolean; onToggleCompare: (id: string) => void; onOpen: (id: string) => void }) {
+  const { t, lang } = useLang()
   const L = (en: string, tr: string) => (lang === 'tr' ? tr : en)
   return (
-    <li className={cx('plate relative flex flex-col border bg-deck transition-colors', inCompare ? 'border-shu' : 'border-rule hover:border-rule-2', a.maintenance === 'archived' && 'opacity-75')}>
-      <div className="flex items-start justify-between gap-3 px-5 pt-5">
-        <div className="min-w-0">
-          <button type="button" onClick={() => onOpen(a.id)} className="wide text-left text-[22px] leading-tight hover:text-shu">{a.name}</button>
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-            <Stars n={a.stars} />
-            <span className="text-sm text-faint">{L('updated', 'güncelleme')} {ago(a.lastPush, lang)}</span>
-          </div>
-        </div>
-        <MaintTag m={a.maintenance} />
+    <li className={cx('flex items-center gap-3 py-3', a.maintenance === 'archived' && 'opacity-70')}>
+      <button type="button" onClick={() => onOpen(a.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+        <Hanko char={emblem(a.id)} size={36} tone="ink" />
+        <span className="min-w-0 flex-1">
+          <span className="display block truncate text-[18px] leading-tight">{a.name}</span>
+          <span className="mt-0.5 flex items-center gap-2 text-[13.5px] text-dim">
+            <span aria-hidden className={cx('size-1.5 shrink-0 rotate-45', a.maintenance === 'active' ? 'bg-matcha' : a.maintenance === 'archived' ? 'bg-shu' : 'bg-faint')} />
+            <span className="truncate">{t(autonomyKey[a.autonomy])}</span>
+            <span aria-hidden>·</span>
+            <span className="tabular shrink-0">★ {a.stars >= 1000 ? `${(a.stars / 1000).toFixed(1)}k` : a.stars}</span>
+            {a.localLlm && <span className="shrink-0 text-matcha">· {L('local', 'yerel')}</span>}
+          </span>
+        </span>
+      </button>
+      <button
+        type="button"
+        aria-pressed={inCompare}
+        aria-label={`${inCompare ? L('Remove from compare', 'Karşılaştırmadan çıkar') : L('Add to compare', 'Karşılaştırmaya ekle')}: ${a.name}`}
+        disabled={!inCompare && full}
+        onClick={() => onToggleCompare(a.id)}
+        className={cx('kanji grid size-10 shrink-0 place-items-center text-[17px] ring-1 transition-colors disabled:opacity-35', inCompare ? 'bg-shu text-onshu ring-shu' : 'text-faint ring-rule-2')}
+      >
+        比
+      </button>
+    </li>
+  )
+}
+
+function AgentCard({ a, feature, index, inCompare, onToggleCompare, onOpen }: { a: Agent; feature: boolean; index: number; inCompare: boolean; onToggleCompare: (id: string) => void; onOpen: (id: string) => void }) {
+  const { t, l, lang } = useLang()
+  const L = (en: string, tr: string) => (lang === 'tr' ? tr : en)
+  const status = { active: L('Active', 'Aktif'), slowing: L('Slowing', 'Yavaşladı'), archived: L('Archived', 'Arşivlendi') }[a.maintenance]
+  return (
+    <li
+      className={cx(
+        'reveal group/card relative isolate flex flex-col overflow-hidden bg-deck p-6 transition-[transform,box-shadow] duration-500 ease-[cubic-bezier(.2,.8,.2,1)] hover:-translate-y-1 hover:shadow-[0_22px_44px_-28px_rgba(26,23,22,.45)]',
+        feature && 'md:col-span-2 md:row-span-2 md:p-9',
+        inCompare ? 'ring-2 ring-shu' : 'ring-1 ring-rule',
+        a.maintenance === 'archived' && 'opacity-75',
+      )}
+      style={{ animationDelay: `${Math.min(index, 10) * 40}ms` }}
+    >
+      {/* The agent's emblem, large and faint, anchored bottom right */}
+      <span aria-hidden className={cx('kanji pointer-events-none absolute -z-10 leading-none text-transparent [-webkit-text-stroke:1px_rgba(26,23,22,.09)] transition-transform duration-700 ease-[cubic-bezier(.2,.8,.2,1)] group-hover/card:-translate-y-2 group-hover/card:-rotate-3', feature ? '-right-6 -bottom-10 text-[300px]' : '-right-3 -bottom-6 text-[150px]')}>
+        {emblem(a.id)}
+      </span>
+      <span aria-hidden className="absolute inset-x-0 top-0 h-[3px] origin-left scale-x-0 bg-shu transition-transform duration-500 ease-[cubic-bezier(.7,0,.2,1)] group-hover/card:scale-x-100" />
+
+      <div className="flex items-center gap-3">
+        <Hanko char={emblem(a.id)} size={feature ? 44 : 34} tone="ink" className="-rotate-3" />
+        <span className="flex flex-wrap items-center gap-x-3 text-[14px] text-dim">
+          <span className={cx('flex items-center gap-1.5', a.maintenance === 'active' ? 'text-matcha' : a.maintenance === 'archived' ? 'text-shu' : '')}>
+            <span aria-hidden className="size-1.5 rotate-45 bg-current" />
+            {status}
+          </span>
+          <span className="tabular">★ {a.stars >= 1000 ? `${(a.stars / 1000).toFixed(1)}k` : a.stars}</span>
+          <span className={cx(isSilent(a) && 'font-bold text-shu')}>{isSilent(a) && a.maintenance !== 'archived' ? L('Silent 6+ months', '6+ aydır sessiz') : ago(a.lastPush, lang)}</span>
+        </span>
       </div>
 
-      <p className="mt-3 px-5 text-[15px] text-dim">{l(a.differentiator)}</p>
+      <h2 className="mt-5">
+        <button type="button" onClick={() => onOpen(a.id)} className={cx('display text-left leading-[1.05] hover:text-shu', feature ? 'text-[clamp(2.2rem,4vw,3.4rem)]' : 'text-[26px]')}>
+          {a.name}
+        </button>
+      </h2>
+      <p className={cx('mt-3 max-w-[52ch] text-dim', feature ? 'text-[17px]' : 'text-[16px]')}>{l(a.differentiator)}</p>
 
-      <dl className="mx-5 mt-4 grid grid-cols-3 gap-x-4 gap-y-3 border-t border-rule pt-4">
-        <Spec k={L('Autonomy', 'Otonomi')}>{t(autonomyKey[a.autonomy])}</Spec>
-        <Spec k={L('Access', 'Erişim')}>
-          <span className="flex gap-1">
-            {(['black', 'grey', 'white'] as const).map((x) => (
-              <abbr key={x} title={ACCESS_FULL[x]} className={cx('grid size-5 place-items-center text-[11px] font-bold no-underline', a.access.includes(x) ? 'bg-fg text-paper' : 'border border-rule-2 text-faint')}>
-                {ACCESS_SHORT[x]}
-              </abbr>
-            ))}
-          </span>
-        </Spec>
-        <Spec k={L('Setup', 'Kurulum')}>{t(setupKey[a.setup])}</Spec>
-        <Spec k={L('Local LLM', 'Yerel LLM')}><Yes v={a.localLlm} lang={lang} /></Spec>
-        <Spec k="Docker">{{ required: L('Required', 'Gerekli'), optional: L('Optional', 'Opsiyonel'), none: L('Not used', 'Yok') }[a.docker]}</Spec>
-        <Spec k={L('Validation', 'Doğrulama')}><Yes v={a.validation !== null ? true : null} lang={lang} /></Spec>
+      {feature && (
+        <ul className="mt-6 grid max-w-[60ch] gap-2 text-[16px]">
+          {a.strengths.map((s, i) => <li key={i} className="flex gap-2.5"><ToneDot tone="good" />{l(s)}</li>)}
+        </ul>
+      )}
+
+      <dl className={cx('mt-6 grid grid-cols-2 gap-x-5 gap-y-3', feature ? 'sm:grid-cols-4' : '')}>
+        <Fact k={L('Autonomy', 'Otonomi')}>{t(autonomyKey[a.autonomy])}</Fact>
+        <Fact k={L('Access', 'Erişim')}><AccessBoxes access={a.access} size={18} /></Fact>
+        <Fact k={L('Setup', 'Kurulum')}><Dots level={a.setup} lang={lang} /></Fact>
+        <Fact k={L('Local LLM', 'Yerel LLM')}><Mark v={a.localLlm} lang={lang} /></Fact>
       </dl>
 
-      <div className="mx-5 mt-4 mb-5 flex flex-wrap gap-1.5">
-        {a.targets.map((x) => <Tag key={x}>{TARGET_LABEL[x][lang]}</Tag>)}
-      </div>
+      <p className="mt-5 text-[14px] text-dim">{a.targets.map((x) => TARGET_LABEL[x][lang]).join(' · ')}</p>
 
-      <div className="mt-auto flex items-center justify-between gap-3 border-t border-rule px-5 py-3.5">
-        <Check on={inCompare} full={full} onClick={() => onToggleCompare(a.id)} label={L('Compare', 'Karşılaştır')} />
-        <button type="button" onClick={() => onOpen(a.id)} className="text-sm font-bold text-fg underline decoration-shu decoration-2 underline-offset-4 hover:text-shu">
+      <div className="mt-auto flex items-center justify-between gap-3 pt-6">
+        <CompareButton agent={a} compare={inCompare ? [a.id] : []} onToggle={onToggleCompare} />
+        <button type="button" onClick={() => onOpen(a.id)} className="group/link flex items-center gap-2 text-sm font-bold">
           {t('details')}
+          <span aria-hidden className="inline-block h-px w-5 bg-shu transition-all duration-300 ease-[cubic-bezier(.2,.8,.2,1)] group-hover/link:w-9" />
         </button>
       </div>
     </li>
   )
 }
 
+function Fact({ k, children }: { k: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-[11.5px] text-faint">{k}</dt>
+      <dd className="mt-1 truncate text-[14.5px] font-medium">{children}</dd>
+    </div>
+  )
+}
+
 function AgentTable({ list, sort, setSort, compare, onToggleCompare, onOpen }: { list: Agent[]; sort: SortKey; setSort: (k: SortKey) => void; compare: string[]; onToggleCompare: (id: string) => void; onOpen: (id: string) => void }) {
   const { t, lang } = useLang()
   const L = (en: string, tr: string) => (lang === 'tr' ? tr : en)
+  const maxStars = Math.max(...list.map((a) => a.stars))
   const Head = ({ k, children, className }: { k?: SortKey; children: ReactNode; className?: string }) => (
-    <th scope="col" aria-sort={k && sort === k ? 'descending' : undefined} className={cx('px-3 py-3 text-left text-[13px] font-bold whitespace-nowrap text-dim', className)}>
+    <th scope="col" aria-sort={k && sort === k ? 'descending' : undefined} className={cx('sticky top-0 z-10 bg-fg px-4 py-3.5 text-left text-[14px] font-medium whitespace-nowrap text-paper/70', className)}>
       {k ? (
-        <button type="button" onClick={() => setSort(k)} className={cx('flex items-center gap-1 hover:text-fg', sort === k && 'text-shu')}>
+        <button type="button" onClick={() => setSort(k)} className={cx('group flex items-center gap-1.5 hover:text-paper', sort === k && 'text-paper')}>
           {children}
-          <span aria-hidden className={cx('text-[10px]', sort === k ? 'opacity-100' : 'opacity-30')}>▼</span>
+          <span aria-hidden className={cx('size-1.5 rotate-45 transition-colors', sort === k ? 'bg-shu' : 'bg-paper/25 group-hover:bg-paper/60')} />
         </button>
       ) : (
         children
@@ -411,45 +457,69 @@ function AgentTable({ list, sort, setSort, compare, onToggleCompare, onOpen }: {
     </th>
   )
   return (
-    <div className="mt-4 overflow-x-auto border border-rule bg-deck">
-      <table className="w-full min-w-[1240px] border-collapse text-[14px]">
-        <thead className="border-b border-rule-2 bg-deck-2">
+    <div className="mt-6 overflow-x-auto ring-1 ring-rule">
+      <table className="w-full min-w-[1180px] border-collapse text-[15px]">
+        <thead>
           <tr>
-            <Head className="w-10"><span className="sr-only">{L('Compare', 'Karşılaştır')}</span></Head>
-            <Head k="name">{L('Agent', 'Ajan')}</Head>
+            <Head k="name" className="pl-5">{L('Agent', 'Ajan')}</Head>
             <Head k="autonomy">{L('Autonomy', 'Otonomi')}</Head>
             <Head>{L('Access', 'Erişim')}</Head>
             <Head>{L('Targets', 'Hedefler')}</Head>
             <Head>{L('Local LLM', 'Yerel LLM')}</Head>
             <Head>Docker</Head>
             <Head k="setup">{L('Setup', 'Kurulum')}</Head>
-            <Head>{L('Status', 'Durum')}</Head>
             <Head k="updated">{L('Updated', 'Güncelleme')}</Head>
             <Head k="stars">{L('Stars', 'Yıldız')}</Head>
-            <Head>{L('License', 'Lisans')}</Head>
+            <Head className="pr-5 text-right">{L('Compare', 'Karşılaştır')}</Head>
           </tr>
         </thead>
         <tbody>
-          {list.map((a) => {
+          {list.map((a, i) => {
             const on = compare.includes(a.id)
             return (
-              <tr key={a.id} className={cx('border-t border-rule transition-colors hover:bg-deck-2', on && 'bg-shu/[0.06]', a.maintenance === 'archived' && 'opacity-70')}>
-                <td className="px-3 py-3">
-                  <input type="checkbox" aria-label={`${L('Compare', 'Karşılaştır')} ${a.name}`} checked={on} disabled={!on && compare.length >= 5} onChange={() => onToggleCompare(a.id)} className="size-4 accent-[var(--color-shu)]" />
-                </td>
-                <th scope="row" className="px-3 py-3 text-left">
-                  <button type="button" onClick={() => onOpen(a.id)} className="wide text-[16px] whitespace-nowrap hover:text-shu">{a.name}</button>
+              <tr
+                key={a.id}
+                className={cx(
+                  'group/row transition-colors duration-200',
+                  i % 2 ? 'bg-deck' : 'bg-ink',
+                  on ? 'bg-shu/[0.07]' : 'hover:bg-deck-2',
+                  a.maintenance === 'archived' && 'opacity-70',
+                )}
+              >
+                <th scope="row" className="relative py-3.5 pr-4 pl-5 text-left">
+                  <span aria-hidden className={cx('absolute inset-y-0 left-0 w-[3px] transition-colors', on ? 'bg-shu' : 'bg-transparent group-hover/row:bg-fg')} />
+                  <button type="button" onClick={() => onOpen(a.id)} className="flex items-center gap-3 text-left">
+                    <Hanko char={emblem(a.id)} size={30} tone="ink" />
+                    <span>
+                      <span className="display block text-[17px] leading-tight whitespace-nowrap group-hover/row:text-shu">{a.name}</span>
+                      <span className={cx('flex items-center gap-1.5 text-[13.5px]', a.maintenance === 'active' ? 'text-matcha' : a.maintenance === 'archived' ? 'text-shu' : 'text-dim')}>
+                        <span aria-hidden className="size-1.5 rotate-45 bg-current" />
+                        {{ active: L('Active', 'Aktif'), slowing: L('Slowing', 'Yavaşladı'), archived: L('Archived', 'Arşivlendi') }[a.maintenance]}
+                        <span className="text-faint">· {a.license?.split(' ')[0] ?? L('no licence', 'lisans yok')}</span>
+                      </span>
+                    </span>
+                  </button>
                 </th>
-                <td className="px-3 py-3 whitespace-nowrap">{t(autonomyKey[a.autonomy])}</td>
-                <td className="px-3 py-3 whitespace-nowrap">{a.access.map((x) => ACCESS_FULL[x].replace('-box', '')).join(' / ')}</td>
-                <td className="min-w-[230px] px-3 py-3">{a.targets.map((x) => TARGET_LABEL[x][lang]).join(', ')}</td>
-                <td className="px-3 py-3"><Yes v={a.localLlm} lang={lang} /></td>
-                <td className="px-3 py-3 whitespace-nowrap">{{ required: L('Required', 'Gerekli'), optional: L('Optional', 'Opsiyonel'), none: '–' }[a.docker]}</td>
-                <td className="px-3 py-3 whitespace-nowrap">{t(setupKey[a.setup])}</td>
-                <td className="px-3 py-3"><MaintTag m={a.maintenance} /></td>
-                <td className="tabular px-3 py-3 whitespace-nowrap text-dim">{ago(a.lastPush, lang)}</td>
-                <td className="tabular px-3 py-3 whitespace-nowrap">{a.stars.toLocaleString(lang === 'tr' ? 'tr-TR' : 'en-US')}</td>
-                <td className="px-3 py-3 whitespace-nowrap text-dim">{a.license?.split(' ')[0]}</td>
+                <td className="px-4 py-3.5 whitespace-nowrap">{t(autonomyKey[a.autonomy])}</td>
+                <td className="px-4 py-3.5"><AccessBoxes access={a.access} size={20} /></td>
+                <td className="min-w-[250px] px-4 py-3.5">
+                  <span className="flex flex-wrap gap-1">
+                    {a.targets.map((x) => <span key={x} className="bg-deck-2 px-1.5 py-0.5 text-[13.5px] whitespace-nowrap">{TARGET_LABEL[x][lang]}</span>)}
+                  </span>
+                </td>
+                <td className="px-4 py-3.5"><Mark v={a.localLlm} lang={lang} /></td>
+                <td className="px-4 py-3.5 whitespace-nowrap">{{ required: L('Required', 'Gerekli'), optional: L('Optional', 'Opsiyonel'), none: L('Not used', 'Yok') }[a.docker]}</td>
+                <td className="px-4 py-3.5"><Dots level={a.setup} lang={lang} /></td>
+                <td className="tabular px-4 py-3.5 whitespace-nowrap text-dim">{ago(a.lastPush, lang)}</td>
+                <td className="px-4 py-3.5">
+                  <span className="tabular block text-[14.5px]">{a.stars.toLocaleString(lang === 'tr' ? 'tr-TR' : 'en-US')}</span>
+                  <span aria-hidden className="mt-1 block h-[3px] w-24 bg-rule">
+                    <span className="block h-full bg-fg" style={{ width: `${Math.max(3, (a.stars / maxStars) * 100)}%` }} />
+                  </span>
+                </td>
+                <td className="py-3.5 pr-5 pl-4 text-right">
+                  <CompareButton agent={a} compare={compare} onToggle={onToggleCompare} />
+                </td>
               </tr>
             )
           })}

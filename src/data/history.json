@@ -1,0 +1,158 @@
+{
+  "snapshots": [
+    {
+      "date": "2026-11-27",
+      "repos": {
+        "strix": {
+          "stars": 77971,
+          "lastPush": "2026-11-27",
+          "archived": false,
+          "release": "v1.7.1"
+        },
+        "shannon": {
+          "stars": 52382,
+          "lastPush": "2026-11-25",
+          "archived": false,
+          "release": "v3.6.1"
+        },
+        "pentagi": {
+          "stars": 35167,
+          "lastPush": "2026-11-13",
+          "archived": false,
+          "release": "v2.2.0"
+        },
+        "pentestgpt": {
+          "stars": 16646,
+          "lastPush": "2026-07-14",
+          "archived": false,
+          "release": "v1.0.0"
+        },
+        "hexstrike": {
+          "stars": 13959,
+          "lastPush": "2026-08-03",
+          "archived": false,
+          "release": null
+        },
+        "cai": {
+          "stars": 9886,
+          "lastPush": "2026-08-22",
+          "archived": true,
+          "release": "0.5.10 (PyPI)"
+        },
+        "artemis": {
+          "stars": 578,
+          "lastPush": "2026-04-14",
+          "archived": false,
+          "release": null
+        },
+        "pentestagent": {
+          "stars": 3345,
+          "lastPush": "2026-11-09",
+          "archived": false,
+          "release": null
+        },
+        "pentest-swarm": {
+          "stars": 3313,
+          "lastPush": "2026-11-23",
+          "archived": false,
+          "release": "v0.3.7"
+        },
+        "redamon": {
+          "stars": 3523,
+          "lastPush": "2026-11-25",
+          "archived": false,
+          "release": "v7.9.0"
+        },
+        "neurosploit": {
+          "stars": 1579,
+          "lastPush": "2026-11-26",
+          "archived": false,
+          "release": "v4.4.2"
+        },
+        "artex": {
+          "stars": 2717,
+          "lastPush": "2026-11-27",
+          "archived": false,
+          "release": "v0.3.32"
+        }
+      }
+    },
+    {
+      "date": "2026-11-28",
+      "repos": {
+        "strix": {
+          "stars": 78152,
+          "lastPush": "2026-11-27",
+          "archived": false,
+          "release": "v1.7.1"
+        },
+        "shannon": {
+          "stars": 52414,
+          "lastPush": "2026-11-25",
+          "archived": false,
+          "release": "v3.6.1"
+        },
+        "pentagi": {
+          "stars": 35212,
+          "lastPush": "2026-11-13",
+          "archived": false,
+          "release": "v2.2.0"
+        },
+        "pentestgpt": {
+          "stars": 16658,
+          "lastPush": "2026-07-14",
+          "archived": false,
+          "release": "v1.0.0"
+        },
+        "hexstrike": {
+          "stars": 13978,
+          "lastPush": "2026-08-03",
+          "archived": false,
+          "release": null
+        },
+        "cai": {
+          "stars": 9886,
+          "lastPush": "2026-08-22",
+          "archived": true,
+          "release": "0.5.10 (PyPI)"
+        },
+        "artemis": {
+          "stars": 579,
+          "lastPush": "2026-04-14",
+          "archived": false,
+          "release": null
+        },
+        "pentestagent": {
+          "stars": 3347,
+          "lastPush": "2026-11-09",
+          "archived": false,
+          "release": null
+        },
+        "pentest-swarm": {
+          "stars": 3333,
+          "lastPush": "2026-11-23",
+          "archived": false,
+          "release": "v0.3.7"
+        },
+        "redamon": {
+          "stars": 3534,
+          "lastPush": "2026-11-28",
+          "archived": false,
+          "release": "v8.0.0"
+        },
+        "neurosploit": {
+          "stars": 1583,
+          "lastPush": "2026-11-28",
+          "archived": false,
+          "release": "v4.4.2"
+        },
+        "artex": {
+          "stars": 2741,
+          "lastPush": "2026-11-27",
+          "archived": false,
+          "release": "v0.3.32"
+        }
+      }
+    }
+  ]
+}

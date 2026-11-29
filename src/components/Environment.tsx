@@ -1,10 +1,11 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { agents } from '../data/agents'
+import { emblem } from '../data/emblems'
 import type { Agent, L10n } from '../data/types'
 import { useLang } from '../lib/i18n'
 import { rank, type Answers, type QAccess, type QBudget, type QInfra, type QProvider, type QTarget, type Tone } from '../lib/score'
-import { Brush, Hanko } from './art'
-import { CopyCmd, cx, Meter } from './ui'
+import { EmptyState, Hanko } from './art'
+import { CopyCmd, cx, Meter, Pct } from './ui'
 
 type Os = 'linux' | 'kali' | 'windows' | 'macos' | 'vps'
 interface Env {
@@ -154,16 +155,14 @@ export function Environment({ onOpen }: { onOpen: (id: string) => void }) {
 
   return (
     <div>
-      <p aria-hidden className="kanji text-[2.2rem] text-shu">陣</p>
       <h1 className="display mt-2 max-w-[20ch] text-[clamp(2.1rem,4.4vw,3.6rem)]">{t('envTitle')}</h1>
-      <Brush className="mt-3 h-3 w-40 text-shu" />
-      <p className="mt-4 max-w-[64ch] text-dim">{L('Describe your machine. Agents sort themselves into ready, works with caveats, and blocked.', 'Makineni anlat. Ajanlar kendiliğinden "hemen çalışır", "uyarıyla çalışır" ve "çalışmaz" diye ayrılır.')}</p>
+      <p className="mt-4 max-w-[64ch] text-dim">{L('Set up your machine, see which agents run on it.', 'Makineni seç, hangi ajanın çalışacağını gör.')}</p>
 
       <div className="mt-8 grid gap-8 xl:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
         {/* Machine card */}
         <section aria-label={L('Your machine', 'Makinen')} className="plate h-fit border border-fg bg-deck xl:sticky xl:top-8">
           <div className="flex items-center gap-3 border-b border-rule px-5 py-4">
-            <Hanko char="機" size={32} />
+            <Hanko char="機" size={32} tone="ink" />
             <h2 className="wide text-[18px]">{L('Your machine', 'Makinen')}</h2>
           </div>
           <div className="grid gap-6 p-5">
@@ -178,9 +177,8 @@ export function Environment({ onOpen }: { onOpen: (id: string) => void }) {
                 {OS_OPTS.map((o) => {
                   const on = env.os === o.v
                   return (
-                    <button key={o.v} type="button" role="radio" aria-checked={on} onClick={() => set('os', o.v)} className={cx('flex flex-col items-start border px-3 py-2.5 text-left transition-colors', on ? 'border-fg bg-fg text-paper' : 'border-rule-2 bg-ink hover:border-fg')}>
-                      <span className="text-[14px] font-bold">{l(o.l)}</span>
-                      <span className={cx('text-[12px]', on ? 'text-paper/70' : 'text-faint')}>{l(o.hint)}</span>
+                    <button key={o.v} type="button" role="radio" aria-checked={on} title={l(o.hint)} onClick={() => set('os', o.v)} className={cx('flex flex-col items-start border px-3 py-2.5 text-left transition-colors', on ? 'border-fg bg-fg text-paper' : 'border-rule-2 bg-ink hover:border-fg')}>
+                      <span className="text-[15px] font-bold">{l(o.l)}</span>
                     </button>
                   )
                 })}
@@ -189,19 +187,20 @@ export function Environment({ onOpen }: { onOpen: (id: string) => void }) {
 
             <Block title={L('Memory', 'Bellek')} aside={<span className="display tabular text-2xl">{env.ram} GB</span>}>
               <input type="range" min={4} max={64} step={2} value={env.ram} onChange={(e) => set('ram', Number(e.target.value))} aria-label={L('Memory in GB', 'GB cinsinden bellek')} className="w-full accent-[var(--color-shu)]" />
-              <div className="relative mt-1" style={{ height: 10 + RAM_MARKS.length * 15 }}>
-                {RAM_MARKS.map((m, i) => {
-                  const pct = ((m.gb - 4) / 60) * 100
-                  const ok = env.ram >= m.gb
-                  return (
-                    <span key={m.name} className="absolute top-0 text-left" style={{ left: `${pct}%` }}>
-                      <span aria-hidden className={cx('block w-px', ok ? 'bg-matcha' : 'bg-shu')} style={{ height: 6 + i * 15 }} />
-                      <span className={cx('-ml-px block border-l pl-1 text-[11px] leading-none whitespace-nowrap', ok ? 'border-matcha text-matcha' : 'border-shu text-shu')}>{m.name} {m.gb} GB</span>
-                    </span>
-                  )
-                })}
+              {/* Ticks sit on the track; the names go in a tidy list below so labels never collide. */}
+              <div aria-hidden className="relative mx-[7px] h-2">
+                {RAM_MARKS.map((m) => (
+                  <span key={m.name} className={cx('absolute top-0 h-2 w-px', env.ram >= m.gb ? 'bg-matcha' : 'bg-shu')} style={{ left: `${((m.gb - 4) / 60) * 100}%` }} />
+                ))}
               </div>
-              <p className="text-[12px] text-faint">{L('Marks show the published minimum for agents that state one.', 'İşaretler, gereksinimini yayımlayan ajanların alt sınırı.')}</p>
+              <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[14px]">
+                {RAM_MARKS.map((m) => (
+                  <li key={m.name} className={env.ram >= m.gb ? 'text-matcha' : 'text-shu'}>
+                    {m.name} <span className="tabular">{m.gb} GB</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-1.5 text-[13.5px] text-faint">{L('Marks show the published minimum for agents that state one.', 'İşaretler, gereksinimini yayımlayan ajanların alt sınırı.')}</p>
             </Block>
 
             <div className="grid grid-cols-2 gap-1.5">
@@ -213,21 +212,21 @@ export function Environment({ onOpen }: { onOpen: (id: string) => void }) {
               {env.keys.length > 0 && (
                 <div className="mb-2.5 flex flex-wrap gap-1.5">
                   {env.keys.map((k) => (
-                    <button key={k} type="button" onClick={() => set('keys', env.keys.filter((x) => x !== k))} className="group flex items-center gap-1.5 bg-shu px-2.5 py-1 text-[13px] text-paper">
+                    <button key={k} type="button" onClick={() => set('keys', env.keys.filter((x) => x !== k))} className="group flex items-center gap-1.5 bg-shu px-2.5 py-1 text-[14px] text-onshu">
                       {KEY_GROUPS.flatMap((g) => g.keys).find((x) => x.v === k)?.l}
                       <span aria-hidden className="text-paper/70 group-hover:text-paper">✕</span>
                     </button>
                   ))}
                 </div>
               )}
-              <input value={keyQuery} onChange={(e) => setKeyQuery(e.target.value)} placeholder={L('Search providers', 'Sağlayıcı ara')} className="mb-3 w-full border-b border-rule-2 bg-transparent px-1 py-1.5 text-[14px] placeholder:text-faint focus:border-shu focus:outline-none" />
+              <input value={keyQuery} onChange={(e) => setKeyQuery(e.target.value)} placeholder={L('Search providers', 'Sağlayıcı ara')} className="mb-3 w-full border-b border-rule-2 bg-transparent px-1 py-1.5 text-[15px] placeholder:text-faint focus:border-shu focus:outline-none" />
               <div className="grid gap-3">
                 {KEY_GROUPS.map((g) => {
                   const keys = g.keys.filter((k) => !q || k.l.toLowerCase().includes(q))
                   if (!keys.length) return null
                   return (
                     <div key={g.title.en}>
-                      <p className="mb-1.5 text-[12px] text-faint">{l(g.title)}</p>
+                      <p className="mb-1.5 text-[13.5px] text-faint">{l(g.title)}</p>
                       <div className="flex flex-wrap gap-1.5">
                         {keys.map((k) => <Pill key={k.v} on={env.keys.includes(k.v)} onClick={() => set('keys', toggleIn(env.keys, k.v))}>{k.l}</Pill>)}
                       </div>
@@ -235,7 +234,7 @@ export function Environment({ onOpen }: { onOpen: (id: string) => void }) {
                   )
                 })}
               </div>
-              {env.keys.length === 0 && <p className="mt-2 text-[13px] text-shu">{L('No keys: only agents with local-model support can run.', 'Anahtar yok: yalnızca yerel model destekleyen ajanlar çalışabilir.')}</p>}
+              {env.keys.length === 0 && <p className="mt-2 text-[14px] text-shu">{L('No keys: only agents with local-model support can run.', 'Anahtar yok: yalnızca yerel model destekleyen ajanlar çalışabilir.')}</p>}
             </Block>
 
             <Block title={L('Budget', 'Bütçe')}>
@@ -243,9 +242,8 @@ export function Environment({ onOpen }: { onOpen: (id: string) => void }) {
                 {BUDGET_OPTS.map((o) => {
                   const on = env.budget === o.v
                   return (
-                    <button key={o.v} type="button" role="radio" aria-checked={on} onClick={() => set('budget', o.v)} className={cx('border px-2.5 py-2 text-left', on ? 'border-fg bg-fg text-paper' : 'border-rule-2 bg-ink hover:border-fg')}>
-                      <span className="block text-[14px] font-bold">{l(o.l)}</span>
-                      <span className={cx('block text-[11.5px]', on ? 'text-paper/70' : 'text-faint')}>{l(o.hint)}</span>
+                    <button key={o.v} type="button" role="radio" aria-checked={on} title={l(o.hint)} onClick={() => set('budget', o.v)} className={cx('border px-2.5 py-2 text-left', on ? 'border-fg bg-fg text-paper' : 'border-rule-2 bg-ink hover:border-fg')}>
+                      <span className="block text-[15px] font-bold">{l(o.l)}</span>
                     </button>
                   )
                 })}
@@ -259,15 +257,14 @@ export function Environment({ onOpen }: { onOpen: (id: string) => void }) {
           {best && (
             <section aria-labelledby="best" className="plate relative overflow-hidden border border-shu bg-deck p-5 sm:p-6">
               <div className="relative">
-                <p className="flex items-center gap-2 text-sm text-dim"><Hanko char="将" size={26} />{t('envBest')}</p>
+                <p className="flex items-center gap-2 text-sm text-dim"><Hanko char={emblem(best.agent.id)} size={26} tone="ink" />{t('envBest')}</p>
                 <div className="mt-2 flex flex-wrap items-baseline justify-between gap-3 pr-2">
                   <button type="button" onClick={() => onOpen(best.agent.id)} className="display text-[clamp(1.8rem,3.4vw,2.6rem)] hover:text-shu">{best.agent.name}</button>
-                  <span className="display tabular text-5xl text-shu">{best.score}%</span>
+                  <Pct v={best.score} className="text-5xl text-shu" />
                 </div>
                 <p className="mt-1 max-w-[56ch] text-dim">{l(best.agent.differentiator)}</p>
                 <div className="mt-4">
-                  {best.agent.install ? <CopyCmd cmd={best.agent.install} /> : <p className="text-[15px]">{t('envNoCommand')}</p>}
-                  {best.agent.installNote && <p className="mt-2 text-sm text-dim">{l(best.agent.installNote)}</p>}
+                  {best.agent.install ? <CopyCmd cmd={best.agent.install} /> : <p className="text-[16px]">{best.agent.installNote ? l(best.agent.installNote) : t('envNoCommand')}</p>}
                 </div>
               </div>
             </section>
@@ -295,7 +292,7 @@ function Lane({ title, kanji, tone, items, lang, onOpen, empty }: { title: strin
         <span className="tabular ml-auto text-sm font-normal text-dim">{items.length}</span>
       </h2>
       <ul className="mt-3 grid gap-2 sm:grid-cols-2 2xl:grid-cols-3">
-        {items.length === 0 && <li className="border border-dashed border-rule-2 p-4 text-sm text-faint">{empty}</li>}
+        {items.length === 0 && <li className="border border-dashed border-rule-2 sm:col-span-2 2xl:col-span-3"><EmptyState small title={empty} /></li>}
         {items.map((r) => {
           const issues = r.checks.filter((c) => c.tone !== 'good')
           return (
@@ -303,19 +300,20 @@ function Lane({ title, kanji, tone, items, lang, onOpen, empty }: { title: strin
               <button type="button" onClick={() => onOpen(r.agent.id)} className={cx('group block w-full border bg-deck p-3 text-left transition-colors hover:border-fg', tone === 'bad' ? 'border-rule opacity-80' : 'border-rule')}>
                 <span className="flex items-baseline justify-between gap-2">
                   <span className="display text-[17px] group-hover:text-shu">{r.agent.name}</span>
-                  <span className={cx('display tabular text-[17px]', r.score < 40 ? 'text-shu' : 'text-fg')}>{r.score}%</span>
+                  <Pct v={r.score} className={cx('text-[17px]', r.score < 40 ? 'text-shu' : 'text-fg')} />
                 </span>
                 <span className="mt-1.5 block"><Meter value={r.score} size="sm" /></span>
-                <span className="mt-2 flex gap-1" aria-hidden>
+                {/* One dot per check (OS, Docker, RAM, LLM, budget); the label is the tooltip. */}
+                <span className="mt-2 flex items-center gap-1.5">
                   {r.checks.slice(0, 5).map((c) => (
-                    <span key={c.id} title={`${CHECK_LABEL[c.id][lang]}: ${c.text[lang]}`} className={cx('px-1.5 py-0.5 text-[10.5px]', c.tone === 'good' ? 'bg-matcha/15 text-matcha' : c.tone === 'warn' ? 'bg-deck-2 text-fg' : 'bg-shu text-paper')}>
-                      {CHECK_LABEL[c.id][lang]}
+                    <span key={c.id} title={`${CHECK_LABEL[c.id][lang]}: ${c.text[lang]}`} className={cx('size-2.5 rounded-full', c.tone === 'good' ? 'bg-matcha' : c.tone === 'warn' ? 'bg-[#c9952b]' : 'bg-shu')}>
+                      <span className="sr-only">{CHECK_LABEL[c.id][lang]}: {c.text[lang]}</span>
                     </span>
                   ))}
                 </span>
                 {(r.capped || issues.length > 0) && (
-                  <span className="mt-2 block text-[13px] leading-snug text-dim">
-                    {[r.capped ? (lang === 'tr' ? 'Neden: ' : 'Because ') + r.capped[lang] : null, ...issues.map((c) => c.text[lang])].filter(Boolean).slice(0, 2).join(' · ')}
+                  <span className="mt-2 block text-[14px] leading-snug text-dim">
+                    {r.capped ? r.capped[lang].charAt(0).toLocaleUpperCase(lang) + r.capped[lang].slice(1) : issues[0].text[lang]}
                   </span>
                 )}
               </button>
@@ -341,7 +339,7 @@ function Block({ title, aside, children }: { title: string; aside?: ReactNode; c
 
 function Pill({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
   return (
-    <button type="button" aria-pressed={on} onClick={onClick} className={cx('border px-2.5 py-1.5 text-[13.5px] transition-colors', on ? 'border-fg bg-fg text-paper' : 'border-rule-2 bg-ink hover:border-fg')}>
+    <button type="button" aria-pressed={on} onClick={onClick} className={cx('border px-2.5 py-1.5 text-[14.5px] transition-colors', on ? 'border-fg bg-fg text-paper' : 'border-rule-2 bg-ink hover:border-fg')}>
       {children}
     </button>
   )
@@ -350,10 +348,7 @@ function Pill({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 function Switch({ label, hint, value, onChange }: { label: string; hint: string; value: boolean; onChange: (v: boolean) => void }) {
   return (
     <button type="button" role="switch" aria-checked={value} onClick={() => onChange(!value)} className={cx('flex items-center justify-between gap-3 border px-3 py-2.5 text-left transition-colors', value ? 'border-fg bg-fg text-paper' : 'border-rule-2 bg-ink hover:border-fg')}>
-      <span>
-        <span className="block text-[14px] font-bold">{label}</span>
-        <span className={cx('block text-[12px]', value ? 'text-paper/70' : 'text-faint')}>{hint}</span>
-      </span>
+      <span className="block text-[15px] font-bold" title={hint}>{label}</span>
       <span aria-hidden className={cx('relative h-5 w-9 shrink-0 rounded-full transition-colors', value ? 'bg-shu' : 'bg-rule-2')}>
         <span className={cx('absolute top-0.5 size-4 rounded-full bg-paper transition-all', value ? 'left-[18px]' : 'left-0.5')} />
       </span>

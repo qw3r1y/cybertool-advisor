@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { agents } from '../data/agents'
 import { scenarios } from '../data/scenarios'
 import { useLang } from '../lib/i18n'
+import { EmptyState } from './art'
 import { cx } from './ui'
 
 export interface PaletteItem {
@@ -100,10 +101,10 @@ export function CommandPalette({ open, onClose, pages, onAgent, onScenario }: Pr
             placeholder={L('Search agents, scenarios, pages… ("ollama", "graphql", "ctf")', 'Ajan, senaryo, sayfa ara… ("ollama", "graphql", "ctf")')}
             className="h-14 flex-1 bg-transparent text-[16px] placeholder:text-faint focus:outline-none"
           />
-          <kbd className="border border-rule-2 px-1.5 py-0.5 text-[11px] text-faint">Esc</kbd>
+          <kbd className="border border-rule-2 px-1.5 py-0.5 text-[12.5px] text-faint">Esc</kbd>
         </div>
         <ul id="palette-list" role="listbox" className="max-h-[52vh] overflow-y-auto p-1.5">
-          {shown.length === 0 && <li className="px-3 py-6 text-center text-dim">{L('Nothing matches. Try a provider or a vulnerability class.', 'Eşleşme yok. Bir sağlayıcı ya da zafiyet sınıfı dene.')}</li>}
+          {shown.length === 0 && <li><EmptyState small title={L('Nothing matches', 'Eşleşme yok')} text={L('Try a provider or a vulnerability class.', 'Bir sağlayıcı ya da zafiyet sınıfı dene.')} /></li>}
           {shown.map((x, idx) => (
             <li key={x.id} id={`pal-${x.id}`} role="option" aria-selected={idx === i}>
               <button
@@ -112,17 +113,17 @@ export function CommandPalette({ open, onClose, pages, onAgent, onScenario }: Pr
                 onClick={() => choose(x)}
                 className={cx('grid w-full grid-cols-[32px_1fr_auto] items-center gap-3 px-3 py-2.5 text-left', idx === i ? 'bg-fg text-paper' : '')}
               >
-                <span className={cx('kanji text-center text-lg', idx === i ? 'text-shu' : 'text-faint')}>{x.kanji}</span>
+                <span className={cx('kanji text-center text-lg', idx === i ? 'text-shu-on-ink' : 'text-faint')}>{x.kanji}</span>
                 <span className="min-w-0">
                   <span className="display block truncate text-[16px]">{x.label}</span>
-                  <span className={cx('block truncate text-[13px]', idx === i ? 'text-paper/70' : 'text-faint')}>{x.hint}</span>
+                  <span className={cx('block truncate text-[14px]', idx === i ? 'text-paper/70' : 'text-faint')}>{x.hint}</span>
                 </span>
-                <span className={cx('text-[11px]', idx === i ? 'text-paper/70' : 'text-faint')}>{kindLabel[x.kind]}</span>
+                <span className={cx('text-[12.5px]', idx === i ? 'text-paper/70' : 'text-faint')}>{kindLabel[x.kind]}</span>
               </button>
             </li>
           ))}
         </ul>
-        <div className="flex gap-4 border-t border-rule px-4 py-2 text-[12px] text-faint">
+        <div className="flex gap-4 border-t border-rule px-4 py-2 text-[13.5px] text-faint">
           <span>↑ ↓ {L('move', 'gezin')}</span>
           <span>Enter {L('open', 'aç')}</span>
         </div>

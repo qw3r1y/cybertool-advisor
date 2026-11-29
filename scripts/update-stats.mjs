@@ -25,13 +25,21 @@ try {
 
 const repos = {}
 for (const { id, repo } of pairs) {
-  const meta = await get(`https://api.github.com/repos/${repo}`)
+  let meta
+  try {
+    meta = await get(`https://api.github.com/repos/${repo}`)
+  } catch (e) {
+    // Rate limit or a transient error: keep last week's numbers instead of failing the run.
+    console.warn(`keep previous for ${id}: ${e.message}`)
+    if (previous.repos[id]) repos[id] = previous.repos[id]
+    continue
+  }
   if (!meta) {
     console.warn(`skip ${id}: ${repo} not found`)
     if (previous.repos[id]) repos[id] = previous.repos[id]
     continue
   }
-  const rel = await get(`https://api.github.com/repos/${repo}/releases/latest`)
+  const rel = await get(`https://api.github.com/repos/${repo}/releases/latest`).catch(() => null)
   repos[id] = {
     stars: meta.stargazers_count,
     lastPush: meta.pushed_at.slice(0, 10),
@@ -42,6 +50,25 @@ for (const { id, repo } of pairs) {
 }
 
 const changed = JSON.stringify(repos) !== JSON.stringify(previous.repos)
-const out = { updatedAt: changed ? new Date().toISOString().slice(0, 10) : previous.updatedAt, repos }
+const today = new Date().toISOString().slice(0, 10)
+const out = { updatedAt: changed ? today : previous.updatedAt, repos }
 writeFileSync(outFile, JSON.stringify(out, null, 2) + '\n')
 console.log(changed ? 'live.json updated' : 'no changes')
+
+// History for the "What changed" page: one snapshot per run, newest last, capped at 26 (~6 months).
+if (changed) {
+  const histFile = new URL('../src/data/history.json', import.meta.url)
+  let hist = { snapshots: [] }
+  try {
+    hist = JSON.parse(readFileSync(histFile, 'utf8'))
+  } catch {}
+  const last = hist.snapshots.at(-1)?.repos ?? {}
+  const snap = Object.fromEntries(
+    Object.entries(repos).map(([id, r]) => [id, { stars: r.stars, lastPush: r.lastPush, archived: r.archived, release: r.latestRelease?.tag ?? last[id]?.release ?? null }]),
+  )
+  hist.snapshots = hist.snapshots.filter((x) => x.date !== today)
+  hist.snapshots.push({ date: today, repos: snap })
+  hist.snapshots = hist.snapshots.slice(-26)
+  writeFileSync(histFile, JSON.stringify(hist, null, 2) + '\n')
+  console.log('history.json updated')
+}

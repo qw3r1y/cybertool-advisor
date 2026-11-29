@@ -1,14 +1,18 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { useLang } from '../lib/i18n'
+import { activeAlternative } from '../lib/insights'
 import { providerLabel, type Answers, type Result } from '../lib/score'
-import { Brush, Hanko, KANJI_NUM } from './art'
+import { emblem } from '../data/emblems'
+import { Hanko } from './art'
 import { AccessBoxes, Dots, META_PROVIDERS } from './marks'
-import { autonomyKey, Btn, CompareButton, cx, MaintTag, Meter, ToneDot } from './ui'
+import { autonomyKey, Btn, CompareButton, CostTags, cx, MaintTag, Pct, ReasonTags } from './ui'
 
 interface Props {
   results: Result[]
   answers: Answers
   onReset: () => void
+  /** Set when the visitor used quick mode; lets them answer the remaining questions. */
+  onFinishQuick?: () => void
   compare: string[]
   onToggleCompare: (id: string) => void
   onOpen: (id: string) => void
@@ -16,10 +20,11 @@ interface Props {
 
 const TARGET: Record<string, [string, string]> = { web: ['Web', 'Web'], api: ['API', 'API'], source: ['Source code', 'Kaynak kod'], network: ['Network', 'Ağ'], cloud: ['Cloud', 'Bulut'] }
 
-export function Results({ results, answers, onReset, compare, onToggleCompare, onOpen }: Props) {
+export function Results({ results, answers, onReset, onFinishQuick, compare, onToggleCompare, onOpen }: Props) {
   const { lang } = useLang()
   const L = (en: string, tr: string) => (lang === 'tr' ? tr : en)
   const [sel, setSel] = useState(results[0]?.agent.id)
+  const [showAll, setShowAll] = useState(false)
   const detailRef = useRef<HTMLDivElement>(null)
   const selected = results.find((r) => r.agent.id === sel) ?? results[0]
   const top = results.slice(0, 3)
@@ -41,31 +46,30 @@ export function Results({ results, answers, onReset, compare, onToggleCompare, o
   ].filter(Boolean) as string[]
 
   return (
-    <div className="max-w-[1120px]">
+    <div>
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p aria-hidden className="kanji text-[2.2rem] text-shu">結果</p>
+          <p aria-hidden className="kanji text-[2.2rem] text-faint">結果</p>
           <h1 className="display mt-2 text-[clamp(2.1rem,4.4vw,3.6rem)]">{L('Your best matches', 'Sana en uygun olanlar')}</h1>
-          <Brush className="mt-3 h-3 w-40 text-shu" />
         </div>
         <Btn onClick={onReset} className="no-print">{L('Start over', 'Baştan başla')}</Btn>
       </div>
       {picked.length > 0 && (
         <div className="mt-5 flex flex-wrap items-center gap-1.5">
           <span className="mr-1 text-sm text-dim">{L('Based on', 'Seçimlerin')}:</span>
-          {picked.map((c) => <span key={c} className="bg-deck-2 px-2 py-0.5 text-[13px]">{c}</span>)}
+          {picked.map((c) => <span key={c} className="bg-deck-2 px-2 py-0.5 text-[14px]">{c}</span>)}
         </div>
       )}
 
       {/* Podium: the top three side by side, scannable in seconds */}
-      <ol className="mt-8 grid gap-3 md:grid-cols-3">
+      <ol className="-mx-5 mt-8 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-2 [scrollbar-width:none] sm:-mx-8 sm:px-8 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 md:pb-0">
         {top.map((r, i) => {
           const on = r.agent.id === selected?.agent.id
           const good = r.reasons.filter((x) => x.tone === 'good').length
           const warn = r.reasons.filter((x) => x.tone !== 'good').length
           return (
-            <li key={r.agent.id}>
+            <li key={r.agent.id} className="w-[82%] shrink-0 snap-start sm:w-[60%] md:w-auto">
               <button
                 type="button"
                 aria-pressed={on}
@@ -75,20 +79,24 @@ export function Results({ results, answers, onReset, compare, onToggleCompare, o
                   on ? 'border-fg bg-fg text-paper' : 'border-rule bg-deck hover:border-fg',
                 )}
               >
-                {i === 0 && <span aria-hidden className={cx('pointer-events-none absolute -top-16 -right-14 size-44 rounded-full', on ? 'bg-shu' : 'bg-shu/90')} />}
                 <span className="relative flex items-center gap-2.5">
-                  {i === 0 ? <Hanko char="将" size={30} className="-rotate-3" /> : <span className={cx('kanji text-2xl', on ? 'text-shu' : 'text-faint')}>{KANJI_NUM[i]}</span>}
+                  <Hanko char={emblem(r.agent.id)} size={32} tone={on ? 'shu' : 'ink'} className="-rotate-3" />
                   <span className={cx('text-sm', on ? 'text-paper/75' : 'text-dim')}>{i === 0 ? L('Best fit', 'En uygun') : L(`Rank ${i + 1}`, `${i + 1}. sıra`)}</span>
                 </span>
-                <span className="relative mt-4 flex items-end justify-between gap-3">
-                  <span className="display text-[26px] leading-tight">{r.agent.name}</span>
-                  <span className={cx('display tabular text-[42px] leading-none', i === 0 && 'text-paper', !on && i !== 0 && (r.score < 40 ? 'text-shu' : 'text-fg'))}>{r.score}<span className="text-[0.45em]">%</span></span>
+                {i === 0 && (
+                  // The best fit: a red sun in the corner with the score sitting inside it.
+                  <>
+                    <span aria-hidden className="pointer-events-none absolute -top-14 -right-14 size-[172px] rounded-full bg-shu" />
+                    <Pct v={r.score} className="absolute top-6 right-6 text-[44px] text-onshu" />
+                  </>
+                )}
+                <span className={cx('relative mt-4 flex items-end justify-between gap-3', i === 0 && 'pr-24')}>
+                  <span className="display min-w-0 text-[26px] leading-tight">{r.agent.name}</span>
+                  {i !== 0 && <Pct v={r.score} className={cx('shrink-0 text-[40px]', on ? 'text-paper' : r.score < 40 ? 'text-shu' : 'text-fg')} />}
                 </span>
-                <span className="relative mt-3 block"><Meter value={r.score} size="sm" /></span>
-                <span className={cx('relative mt-3 text-[14px] leading-snug', on ? 'text-paper/80' : 'text-dim')}>{r.agent.tagline[lang]}</span>
-                <span className={cx('relative mt-auto flex items-center gap-4 pt-4 text-[13px]', on ? 'text-paper/80' : 'text-dim')}>
-                  <span className="flex items-center gap-1.5"><span aria-hidden className="size-[7px] rotate-45 bg-matcha" />{good} {L('reasons', 'neden')}</span>
-                  <span className="flex items-center gap-1.5"><span aria-hidden className={cx('size-[7px] rotate-45', warn ? 'bg-shu' : 'bg-rule-2')} />{warn} {L('caveats', 'uyarı')}</span>
+                <span className={cx('relative mt-3 text-[15px] leading-snug', on ? 'text-paper/80' : 'text-dim')}>{r.agent.tagline[lang]}</span>
+                <span className={cx('relative mt-auto flex items-center gap-4 pt-4 text-[14px]', on ? 'text-paper/75' : 'text-dim')}>
+                  <span>{L(`${good} reasons, ${warn} caveats`, `${good} neden, ${warn} uyarı`)}</span>
                   <span className={cx('ml-auto', on ? 'text-paper' : 'text-fg')}>{on ? L('Shown below', 'Aşağıda') : L('Inspect', 'İncele')}</span>
                 </span>
               </button>
@@ -100,12 +108,24 @@ export function Results({ results, answers, onReset, compare, onToggleCompare, o
       {/* Detail of the selected agent: all the information, grouped */}
       {selected && (
         <section ref={detailRef} key={selected.agent.id} aria-label={selected.agent.name} className="ink-in plate mt-4 scroll-mt-6 border border-fg bg-deck">
-          <Detail r={selected} compare={compare} onToggleCompare={onToggleCompare} onOpen={onOpen} />
+          <Detail r={selected} picked={answers.providers} compare={compare} onToggleCompare={onToggleCompare} onOpen={onOpen} />
         </section>
       )}
 
-      {/* The rest */}
-      {close.length > 0 && (
+      {onFinishQuick && (
+        <div className="no-print mt-6 flex flex-wrap items-center justify-between gap-3 border border-rule bg-deck px-5 py-4">
+          <p className="text-[16px]">{L('Quick mode used 3 questions. Answer the other 5 for a sharper ranking.', 'Hızlı modda 3 soru cevapladın. Daha net bir sıralama için kalan 5 soruyu da cevapla.')}</p>
+          <Btn onClick={onFinishQuick} className="py-2 text-sm">{L('Answer the rest', 'Kalanları cevapla')}</Btn>
+        </div>
+      )}
+
+      {/* The rest stays out of the way until asked for */}
+      {!showAll && rest.length > 0 && (
+        <div className="no-print mt-10 flex justify-center">
+          <Btn onClick={() => setShowAll(true)}>{L(`Show the full ranking (${rest.length} more agents)`, `Tüm sıralamayı göster (${rest.length} ajan daha)`)}</Btn>
+        </div>
+      )}
+      {showAll && close.length > 0 && (
         <Others
           title={L('Close alternatives', 'Yakın alternatifler')}
           hint={L('Also a good fit; here is what holds each one back.', 'Bunlar da uygun; her birini geride bırakan neden aşağıda.')}
@@ -117,7 +137,7 @@ export function Results({ results, answers, onReset, compare, onToggleCompare, o
           onToggleCompare={onToggleCompare}
         />
       )}
-      {poor.length > 0 && (
+      {showAll && poor.length > 0 && (
         <Others
           title={L('Poor fit for you', 'Sana uymayanlar')}
           hint={L('A fundamental mismatch with your answers.', 'Cevaplarınla temel bir uyumsuzluk var.')}
@@ -134,7 +154,7 @@ export function Results({ results, answers, onReset, compare, onToggleCompare, o
   )
 }
 
-function Detail({ r, compare, onToggleCompare, onOpen }: { r: Result; compare: string[]; onToggleCompare: (id: string) => void; onOpen: (id: string) => void }) {
+function Detail({ r, picked, compare, onToggleCompare, onOpen }: { r: Result; picked: string[]; compare: string[]; onToggleCompare: (id: string) => void; onOpen: (id: string) => void }) {
   const { t, l, lang } = useLang()
   const L = (en: string, tr: string) => (lang === 'tr' ? tr : en)
   const a = r.agent
@@ -142,6 +162,12 @@ function Detail({ r, compare, onToggleCompare, onOpen }: { r: Result; compare: s
   const bad = r.reasons.filter((x) => x.tone !== 'good')
   const direct = a.providers.filter((p) => !(META_PROVIDERS as readonly string[]).includes(p))
   const meta = a.providers.filter((p) => (META_PROVIDERS as readonly string[]).includes(p))
+  // Show the providers you picked first; the rest collapse into a count.
+  const mine = direct.filter((p) => picked.includes(p as never))
+  const lead = (mine.length ? mine : direct).slice(0, 3)
+  const hidden = direct.length - lead.length
+  const [allLlm, setAllLlm] = useState(false)
+  const shownLlm = allLlm ? direct : lead
   return (
     <>
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-rule px-5 py-4 sm:px-6">
@@ -156,15 +182,21 @@ function Detail({ r, compare, onToggleCompare, onOpen }: { r: Result; compare: s
         </div>
       </header>
 
-      {r.capped && <p className="mx-5 mt-4 border-l-2 border-shu bg-shu/[0.07] px-4 py-2.5 text-[15px] text-shu sm:mx-6">{t('cappedBecause')} {r.capped[lang]}.</p>}
+      {activeAlternative(a) && (
+        <p className="mx-5 mt-4 text-[16px] sm:mx-6">
+          {L('This project has slowed down. Closest active alternative: ', 'Bu projenin bakımı yavaşladı. En yakın aktif alternatif: ')}
+          <button type="button" onClick={() => onOpen(activeAlternative(a)!.id)} className="font-bold underline decoration-shu underline-offset-4 hover:text-shu">{activeAlternative(a)!.name}</button>
+        </p>
+      )}
+      {r.capped && <p className="mx-5 mt-4 border-l-2 border-shu bg-shu/[0.07] px-4 py-2.5 text-[16px] text-shu sm:mx-6">{t('cappedBecause')} {r.capped[lang]}.</p>}
 
       {/* Why / watch out */}
       <div className="grid gap-px bg-rule sm:grid-cols-2">
         <Panel title={L('Why it fits', 'Neden uygun')} tone="good" count={good.length}>
-          {good.length ? <List items={good.map((x) => ({ tone: x.tone, text: x.text[lang] }))} /> : <Empty>{L('Answer more questions to see reasons.', 'Gerekçe görmek için daha çok soru cevapla.')}</Empty>}
+          {good.length ? <ReasonTags items={good} lang={lang} /> : <Empty>{L('Answer more questions to see reasons.', 'Gerekçe görmek için daha çok soru cevapla.')}</Empty>}
         </Panel>
         <Panel title={L('Watch out for', 'Dikkat')} tone="bad" count={bad.length}>
-          {bad.length ? <List items={bad.map((x) => ({ tone: x.tone, text: x.text[lang] }))} /> : <Empty>{L('Nothing conflicts with your answers.', 'Cevaplarınla çelişen bir şey yok.')}</Empty>}
+          {bad.length ? <ReasonTags items={bad} lang={lang} /> : <Empty>{L('Nothing conflicts with your answers.', 'Cevaplarınla çelişen bir şey yok.')}</Empty>}
         </Panel>
       </div>
 
@@ -182,29 +214,27 @@ function Detail({ r, compare, onToggleCompare, onOpen }: { r: Result; compare: s
       <div className="grid gap-px bg-rule md:grid-cols-2">
         <Panel title={L('LLM compatibility', 'LLM uyumluluğu')}>
           <div className="flex flex-wrap gap-1.5">
-            {direct.map((p) => <span key={p} className="bg-fg px-2 py-0.5 text-[12.5px] text-paper">{providerLabel(p)}</span>)}
+            {shownLlm.map((p) => <span key={p} className="bg-fg px-2 py-0.5 text-[14px] text-paper">{providerLabel(p)}</span>)}
+            {!allLlm && hidden > 0 && (
+              <button type="button" onClick={() => setAllLlm(true)} className="px-1 text-[14px] text-dim underline decoration-rule-2 underline-offset-4 hover:text-fg">
+                {L(`and ${hidden} more`, `ve ${hidden} sağlayıcı daha`)}
+              </button>
+            )}
             {meta.map((p) => (
-              <span key={p} className="border border-dashed border-rule-2 px-2 py-0.5 text-[12.5px]">
+              <span key={p} className="border border-dashed border-rule-2 px-2 py-0.5 text-[14px]">
                 {({ 'openai-compatible': L('+ any OpenAI-compatible endpoint', '+ OpenAI uyumlu her uç nokta'), litellm: L('+ LiteLLM (100+ providers)', '+ LiteLLM (100+ sağlayıcı)'), 'mcp-client': L('Your MCP client’s model', 'MCP istemcinin modeli') } as Record<string, string>)[p]}
               </span>
             ))}
           </div>
-          {a.localLlm && <p className="mt-2 text-[14px] text-matcha">{L('Runs on local models too.', 'Yerel modellerle de çalışır.')}</p>}
+          {a.localLlm && <p className="mt-2 text-[15px] text-matcha">{L('Runs on local models too.', 'Yerel modellerle de çalışır.')}</p>}
         </Panel>
         <Panel title={L('Cost', 'Maliyet')}>
-          <p className="text-[14.5px]">{l(a.pricing)}</p>
-        </Panel>
-        <Panel title={L('Strengths', 'Güçlü yanlar')} tone="good">
-          <List items={a.strengths.map((s) => ({ tone: 'good' as const, text: l(s) }))} />
-        </Panel>
-        <Panel title={L('Limitations', 'Sınırlamalar')} tone="bad">
-          <List items={a.limitations.map((s) => ({ tone: 'bad' as const, text: l(s) }))} />
+          <CostTags a={a} lang={lang} />
         </Panel>
       </div>
       <p className="display border-t border-rule px-5 py-4 text-[18px] leading-snug sm:px-6">
         <span className="kanji mr-2 text-shu">異</span>
         {l(a.differentiator)}
-        <span className="mt-1 block font-sans text-[14px] text-dim">{l(a.setupWhy)}</span>
       </p>
     </>
   )
@@ -213,7 +243,6 @@ function Detail({ r, compare, onToggleCompare, onOpen }: { r: Result; compare: s
 function Others({ title, hint, kanji, items, results, onInspect, compare, onToggleCompare }: { title: string; hint: string; kanji: string; items: Result[]; results: Result[]; onInspect: (id: string) => void; compare: string[]; onToggleCompare: (id: string) => void }) {
   const { lang } = useLang()
   const L = (en: string, tr: string) => (lang === 'tr' ? tr : en)
-  const [open, setOpen] = useState<string | null>(null)
   return (
     <section className="mt-12">
       <div className="flex items-baseline gap-3">
@@ -226,38 +255,19 @@ function Others({ title, hint, kanji, items, results, onInspect, compare, onTogg
         {items.map((r) => {
           const rank = results.indexOf(r)
           const neg = r.reasons.filter((x) => x.tone !== 'good')
-          const main = r.capped ? `${L('Capped:', 'Sınırlandı:')} ${r.capped[lang]}` : neg[0]?.text[lang] ?? L('Slightly behind on overall coverage.', 'Genel kapsamda biraz geride.')
-          const more = (r.capped ? neg : neg.slice(1)).map((x) => x.text[lang])
-          const isOpen = open === r.agent.id
           return (
             <li key={r.agent.id} className="border-b border-rule">
-              <div className="grid items-center gap-3 py-3 sm:grid-cols-[40px_180px_150px_1fr_auto]">
-                <span className="kanji hidden text-lg text-faint sm:block">{KANJI_NUM[rank] ?? rank + 1}</span>
-                <button type="button" onClick={() => onInspect(r.agent.id)} className="display text-left text-[18px] hover:text-shu">{r.agent.name}</button>
-                <span className="flex items-center gap-2.5">
-                  <span className={cx('display tabular w-11 text-[18px]', r.capped || r.score < 40 ? 'text-shu' : 'text-fg')}>{r.score}%</span>
-                  <span className="flex-1"><Meter value={r.score} size="sm" /></span>
+              <div className="grid grid-cols-[1fr_auto] items-baseline gap-x-4 gap-y-1 py-3.5 sm:grid-cols-[32px_minmax(0,190px)_56px_1fr_auto]">
+                <span className="tabular hidden text-[15px] text-faint sm:block">{rank + 1}</span>
+                <button type="button" onClick={() => onInspect(r.agent.id)} className="display min-w-0 truncate text-left text-[18px] hover:text-shu">{r.agent.name}</button>
+                <Pct v={r.score} className={cx('text-[18px]', r.capped || r.score < 40 ? 'text-shu' : 'text-fg')} />
+                <span className="col-span-2 min-w-0 sm:col-span-1">
+                  {neg.length ? <ReasonTags items={neg} lang={lang} /> : <span className="text-[16px] text-dim">{L('Slightly behind on overall coverage.', 'Genel kapsamda biraz geride.')}</span>}
                 </span>
-                <span className="flex min-w-0 items-start gap-2 text-[14.5px]">
-                  <ToneDot tone={r.capped ? 'bad' : (neg[0]?.tone ?? 'warn')} />
-                  <span className="min-w-0">
-                    {main}
-                    {more.length > 0 && (
-                      <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : r.agent.id)} className="ml-2 text-[13px] text-dim underline decoration-rule-2 underline-offset-4 hover:text-fg">
-                        {isOpen ? L('less', 'daha az') : `+${more.length} ${L('more', 'neden daha')}`}
-                      </button>
-                    )}
-                  </span>
-                </span>
-                <span className="no-print flex gap-2 justify-self-start sm:justify-self-end">
+                <span className="no-print col-span-2 sm:col-span-1 sm:justify-self-end">
                   <CompareButton agent={r.agent} compare={compare} onToggle={onToggleCompare} />
                 </span>
               </div>
-              {isOpen && (
-                <ul className="ink-in grid gap-1 pb-3 text-[14px] text-dim sm:pl-[372px]">
-                  {more.map((m) => <li key={m} className="flex gap-2"><ToneDot tone="warn" />{m}</li>)}
-                </ul>
-              )}
             </li>
           )
         })}
@@ -269,9 +279,9 @@ function Others({ title, hint, kanji, items, results, onInspect, compare, onTogg
 function Panel({ title, tone, count, children }: { title: string; tone?: 'good' | 'bad'; count?: number; children: ReactNode }) {
   return (
     <div className="bg-deck px-5 py-4 sm:px-6">
-      <h3 className={cx('mb-2.5 flex items-center gap-2 text-[15px] font-bold', tone === 'good' ? 'text-matcha' : tone === 'bad' ? 'text-shu' : 'text-fg')}>
+      <h3 className={cx('mb-2.5 flex items-center gap-2 text-[16px] font-bold', tone === 'good' ? 'text-matcha' : tone === 'bad' ? 'text-shu' : 'text-fg')}>
         {title}
-        {count !== undefined && <span className="tabular text-[13px] font-normal text-faint">{count}</span>}
+        {count !== undefined && <span className="tabular text-[14px] font-normal text-faint">{count}</span>}
       </h3>
       {children}
     </div>
@@ -281,20 +291,12 @@ function Panel({ title, tone, count, children }: { title: string; tone?: 'good' 
 function Tile({ k, children }: { k: string; children: ReactNode }) {
   return (
     <div className="bg-ink px-5 py-3 sm:px-6">
-      <div className="text-[12px] text-faint">{k}</div>
-      <div className="mt-1 text-[14.5px] font-medium">{children}</div>
+      <div className="text-[13.5px] text-faint">{k}</div>
+      <div className="mt-1 text-[16px] font-medium">{children}</div>
     </div>
   )
 }
 
-function List({ items }: { items: { tone: 'good' | 'warn' | 'bad'; text: string }[] }) {
-  return (
-    <ul className="grid gap-1.5 text-[14.5px]">
-      {items.map((x, i) => <li key={i} className="flex gap-2.5"><ToneDot tone={x.tone} />{x.text}</li>)}
-    </ul>
-  )
-}
-
 function Empty({ children }: { children: ReactNode }) {
-  return <p className="text-[14.5px] text-faint">{children}</p>
+  return <p className="text-[16px] text-faint">{children}</p>
 }

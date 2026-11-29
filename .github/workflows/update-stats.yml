@@ -1,7 +1,8 @@
 name: Update agent stats
 
-# Every Monday: refresh stars, last push, latest release and archived status
-# for each agent from the GitHub API, and commit src/data/live.json if it changed.
+# Every Monday: refresh stars, last push, latest release and archived status for
+# each agent, record a history snapshot, look for new candidate agents, commit
+# the data files if they changed, and update the review-queue issue.
 on:
   schedule:
     - cron: '0 6 * * 1'
@@ -9,6 +10,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 jobs:
   update:
@@ -18,17 +20,34 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node scripts/update-stats.mjs
+      - name: Refresh stats and history
+        run: node scripts/update-stats.mjs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Discover candidate agents
+        run: node scripts/discover.mjs
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Commit if changed
         run: |
-          if git diff --quiet -- src/data/live.json; then
+          if git diff --quiet -- src/data/live.json src/data/history.json src/data/candidates.json; then
             echo "No changes."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/data/live.json
-          git commit -m "Update agent stats from GitHub"
+          git add src/data/live.json src/data/history.json src/data/candidates.json
+          git commit -m "Update agent stats and candidates from GitHub"
           git push
+      - name: Update review-queue issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          node scripts/candidates-issue.mjs > body.md
+          gh label create agent-candidates --color B5223A --description "New agents waiting for review" --force
+          num=$(gh issue list --label agent-candidates --state open --json number --jq '.[0].number')
+          if [ -z "$num" ]; then
+            gh issue create --title "New agent candidates waiting for review" --label agent-candidates --body-file body.md
+          else
+            gh issue edit "$num" --body-file body.md
+          fi

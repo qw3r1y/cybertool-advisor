@@ -7,6 +7,7 @@ const strings = {
   navAdvisor: { en: 'Find an agent', tr: 'Ajan bul' },
   navScenarios: { en: 'Scenarios', tr: 'Senaryolar' },
   navCatalog: { en: 'Catalog', tr: 'Katalog' },
+  navNews: { en: 'What changed', tr: 'Bu hafta ne değişti' },
   navCompare: { en: 'Compare', tr: 'Karşılaştır' },
   navEnv: { en: 'My environment', tr: 'Ortamım' },
   verifiedOn: { en: 'Data verified', tr: 'Veri doğrulama' },
@@ -54,8 +55,8 @@ const strings = {
   maintArchived: { en: 'Archived', tr: 'Arşivlendi' },
   catalogTitle: { en: 'AI pentest agents', tr: 'AI pentest ajanları' },
   catalogLead: {
-    en: 'Every entry was checked against its own repository. Fields a project does not document are marked unknown, never guessed.',
-    tr: 'Her kayıt kendi deposundan kontrol edildi. Projenin dokümante etmediği alanlar tahmin edilmez, bilinmiyor olarak işaretlenir.',
+    en: 'All agents, checked against their own repos. Filter and compare.',
+    tr: 'Tüm ajanlar, kendi deposundan kontrol edildi. Filtrele, karşılaştır.',
   },
   search: { en: 'Search by name or capability', tr: 'İsim veya yeteneğe göre ara' },
   filterBy: { en: 'Filter', tr: 'Filtre' },
@@ -97,7 +98,7 @@ const strings = {
     en: 'Scores come from fixed, visible rules. Notes are matched by keyword, not by an AI model.',
     tr: 'Puanlar sabit ve görünür kurallardan gelir. Notlar bir AI modeliyle değil, anahtar kelimeyle eşleştirilir.',
   },
-  emptyLive: { en: 'Answer the first question to see how the agents line up.', tr: 'Ajanların nasıl sıralandığını görmek için ilk soruyu cevapla.' },
+  emptyLive: { en: 'The ranking opens after two answers; with one, most agents are still tied.', tr: 'Sıralama iki cevaptan sonra açılır; tek cevapla ajanların çoğu hâlâ eşit.' },
   authorized: {
     en: 'These agents run real exploits. Use them only on systems you own or have written permission to test.',
     tr: 'Bu ajanlar gerçek istismar çalıştırır. Yalnızca sahibi olduğun veya yazılı test izni aldığın sistemlerde kullan.',

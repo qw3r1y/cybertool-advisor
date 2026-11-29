@@ -2,10 +2,11 @@
 @import '@fontsource/shippori-mincho-b1/700.css';
 @import '@fontsource/shippori-mincho-b1/800.css';
 @import '@fontsource-variable/public-sans';
+@import '@fontsource-variable/archivo';
 @import 'tailwindcss';
 
 /* Sumi-e on rice paper. Cool paper ground, ink-black text and scores, one
-   cherry red for the seal, the blade and the primary action; pine green for
+   cherry red for the seal, the blade and the primary action; indigo (ai-iro) for
    confirmed facts. Corners are cut, never rounded. */
 @theme {
   --color-ink: #f6f4ef;
@@ -14,21 +15,25 @@
   --color-rule: #dedad1;
   --color-rule-2: #bdb8ac;
   --color-fg: #1a1716;
-  --color-dim: #55524c;
-  --color-faint: #8a867d;
+  --color-dim: #44413c;
+  --color-faint: #5d5a53; /* >= 5.5:1 on every paper tone */
   --color-shu: #b5223a;
   --color-shu-deep: #7e1528;
   --color-kin: #1a1716;
-  --color-matcha: #3b6a45;
+  --color-matcha: #2e4a72; /* ai-iro indigo: fits, works, verified */
   --color-paper: #fcfbf8;
+  --color-onshu: #fcfbf8;
+  --color-shu-on-ink: #e35d70; /* the red for kanji on ink surfaces (5.1:1) */ /* text on the red, light in both themes */
 
   /* Aliases so older class names keep meaning something sensible. */
   --color-signal: #1a1716;
   --color-signal-ink: #fcfbf8;
-  --color-verify: #3b6a45;
+  --color-verify: #2e4a72;
   --color-alert: #b5223a;
 
-  --font-display: 'Noto Serif Display Variable', 'Shippori Mincho B1', 'Yu Mincho', serif;
+  /* Headings: a firm grotesk. The serif is kept for the one hero line on the home page. */
+  --font-display: 'Archivo Variable', 'Public Sans Variable', system-ui, sans-serif;
+  --font-serif: 'Noto Serif Display Variable', 'Yu Mincho', serif;
   --font-kanji: 'Shippori Mincho B1', 'Yu Mincho', serif;
   --font-sans: 'Public Sans Variable', 'Yu Gothic', system-ui, sans-serif;
   --font-mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
@@ -38,6 +43,7 @@
   --animate-enter: rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-sun: sun 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
+
 
 @keyframes slash {
   from { stroke-dashoffset: 1; }
@@ -68,6 +74,11 @@
     /* Washi grain: a faint fibre noise over the lacquer. */
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .2 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
+  p,
+  li,
+  dd {
+    text-wrap: pretty; /* no single word stranded on the last line */
+  }
   h1,
   h2,
   h3 {
@@ -86,6 +97,11 @@
 @layer components {
   .display {
     font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .display-serif {
+    font-family: var(--font-serif);
     font-weight: 800;
     letter-spacing: -0.01em;
   }
@@ -119,7 +135,7 @@
   }
   /* Seigaiha wave pattern, very faint, for the hero ground. */
   .seigaiha {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='24' viewBox='0 0 48 24'%3E%3Cg fill='none' stroke='%231a1716' stroke-opacity='.06'%3E%3Cpath d='M0 24a24 24 0 0 1 48 0M6 24a18 18 0 0 1 36 0M12 24a12 12 0 0 1 24 0M18 24a6 6 0 0 1 12 0'/%3E%3Cpath d='M-24 12a24 24 0 0 1 48 0M-18 12a18 18 0 0 1 36 0M-12 12a12 12 0 0 1 24 0M24 12a24 24 0 0 1 48 0M30 12a18 18 0 0 1 36 0M36 12a12 12 0 0 1 24 0'/%3E%3C/g%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='24' viewBox='0 0 48 24'%3E%3Cg fill='none' stroke='%23888' stroke-opacity='.09'%3E%3Cpath d='M0 24a24 24 0 0 1 48 0M6 24a18 18 0 0 1 36 0M12 24a12 12 0 0 1 24 0M18 24a6 6 0 0 1 12 0'/%3E%3Cpath d='M-24 12a24 24 0 0 1 48 0M-18 12a18 18 0 0 1 36 0M-12 12a12 12 0 0 1 24 0M24 12a24 24 0 0 1 48 0M30 12a18 18 0 0 1 36 0M36 12a12 12 0 0 1 24 0'/%3E%3C/g%3E%3C/svg%3E");
   }
 }
 
@@ -152,6 +168,20 @@
 @keyframes drawer-in {
   from { opacity: 0; transform: translateX(48px); }
   to { opacity: 1; transform: none; }
+}
+@keyframes splash-out {
+  to { opacity: 0; visibility: hidden; }
+}
+@keyframes grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes page-seal {
+  0% { opacity: 0; transform: scale(1.9) rotate(-18deg); }
+  35% { opacity: 1; transform: scale(0.94) rotate(-4deg); }
+  50% { transform: scale(1) rotate(-5deg); }
+  78% { opacity: 1; transform: scale(1) rotate(-5deg); }
+  100% { opacity: 0; transform: scale(1) rotate(-5deg); }
 }
 @keyframes drift {
   0%, 100% { transform: translateY(0); }
@@ -202,15 +232,54 @@
   .drawer-in {
     animation: drawer-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
+  /* Page change: content rises gently into place while a small seal with the
+     page's kanji is stamped in the corner and fades away. */
+  .page-in {
+    animation: ink-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.08s backwards;
+  }
+  .page-seal {
+    position: fixed;
+    left: 24px;
+    bottom: 96px;
+    z-index: 35;
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    background: var(--color-shu);
+    color: var(--color-onshu);
+    font-size: 26px;
+    pointer-events: none;
+    clip-path: polygon(3% 2%, 97% 0, 100% 96%, 1% 100%);
+    box-shadow: inset 0 0 0 2px rgba(255, 248, 236, 0.3);
+    animation: page-seal 1s cubic-bezier(0.25, 1, 0.5, 1) both;
+  }
+  @media (min-width: 1024px) {
+    .page-seal {
+      left: calc(256px + 32px);
+      bottom: 32px;
+    }
+  }
+  /* Cards rise into place as they enter the viewport (scroll-driven where supported). */
+  .reveal {
+    animation: ink-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: ink-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 40%;
+    }
+  }
   .drift {
     animation: drift 6s ease-in-out infinite;
   }
 }
 
 /* Unlayered on purpose: must win over the text-* utilities on the same nodes. */
-.choice[aria-checked='true'] .c-label { color: var(--color-paper); }
-.choice[aria-checked='true'] .c-hint { color: color-mix(in oklab, var(--color-paper) 85%, transparent); }
-.choice[aria-checked='true'] .c-index { color: var(--color-paper); }
+.choice[aria-checked='true'] .c-label { color: var(--color-onshu); }
+.choice[aria-checked='true'] .c-hint { color: color-mix(in oklab, var(--color-onshu) 85%, transparent); }
+.choice[aria-checked='true'] .c-index { color: var(--color-onshu); }
 
 @media print {
   body { background: #fff !important; }

@@ -1,0 +1,6 @@
+{
+  "repos": [
+    { "repo": "bcyw/ARTEX", "reason": "Copy of ARTEX; the catalogue tracks RuoJi6/ARTEX." },
+    { "repo": "ThreatDefence/agentic-attack-detections", "reason": "Detection rules for AI attack agents, not an agent." }
+  ]
+}

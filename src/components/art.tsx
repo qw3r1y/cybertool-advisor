@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useEffect, useId, type ReactNode } from 'react'
 
 export const KANJI_NUM = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三', '十四', '十五']
 
@@ -37,7 +37,7 @@ export function SamuraiArt({ className }: { className?: string }) {
       </defs>
 
       {/* Speed lines, the anime touch. */}
-      <g style={{ transform: `translate(calc(var(--mx, 0) * -22px), calc(var(--my, 0) * -14px))`, transition: 'transform .4s ease-out' }} stroke="#1a1716" strokeLinecap="round" opacity=".28">
+      <g style={{ transform: `translate(calc(var(--mx, 0) * -22px), calc(var(--my, 0) * -14px))`, transition: 'transform .4s ease-out', stroke: 'var(--color-fg)' }} strokeLinecap="round" opacity=".28">
         <path d="M40 120 270 -10" strokeWidth="1" />
         <path d="M20 200 330 25" strokeWidth=".8" />
         <path d="M380 600 640 455" strokeWidth="1" />
@@ -58,7 +58,7 @@ export function SamuraiArt({ className }: { className?: string }) {
       </g>
 
       {/* Ink splatter. */}
-      <g fill="#1a1716" opacity=".8">
+      <g style={{ fill: 'var(--color-fg)' }} opacity=".8">
         <circle cx="560" cy="120" r="3" />
         <circle cx="584" cy="98" r="1.6" />
         <circle cx="120" cy="470" r="2.4" />
@@ -80,19 +80,20 @@ export function SamuraiArt({ className }: { className?: string }) {
       </g>
 
       {/* The cut itself: a bright stroke that draws once on load. */}
-      <path d="M60 500 600 150" stroke="#1a1716" strokeWidth="2" strokeLinecap="round" pathLength={1} strokeDasharray="1" className="animate-slash" />
+      <path d="M60 500 600 150" style={{ stroke: 'var(--color-fg)' }} strokeWidth="2" strokeLinecap="round" pathLength={1} strokeDasharray="1" className="animate-slash" />
 
-      <text x="560" y="250" textAnchor="middle" className="kanji drift" fontSize="150" fill="#1a1716" style={{ writingMode: 'vertical-rl' }}>侍</text>
+      <text x="560" y="250" textAnchor="middle" className="kanji drift" fontSize="150" style={{ writingMode: 'vertical-rl', fill: 'var(--color-fg)' }}>侍</text>
     </svg>
   )
 }
 
 /** A red hanko seal with one kanji. */
-export function Hanko({ char, size = 40, className }: { char: string; size?: number; className?: string }) {
+/** A seal. `shu` (red) is reserved for the page's one accent; agent emblems use `ink`. */
+export function Hanko({ char, size = 40, className, tone = 'shu' }: { char: string; size?: number; className?: string; tone?: 'shu' | 'ink' }) {
   return (
     <span
       aria-hidden
-      className={`kanji inline-grid shrink-0 place-items-center bg-shu text-paper ${className ?? ''}`}
+      className={`kanji inline-grid shrink-0 place-items-center ${tone === 'ink' ? 'bg-fg text-paper' : 'bg-shu text-onshu'} ${className ?? ''}`}
       style={{
         width: size,
         height: size,
@@ -112,5 +113,47 @@ export function Brush({ className }: { className?: string }) {
     <svg viewBox="0 0 220 14" preserveAspectRatio="none" className={className} aria-hidden>
       <path d="M2 9 C40 3 90 4 140 6 S200 8 218 4 L216 8 C190 12 150 11 110 10 S30 13 4 12Z" fill="currentColor" />
     </svg>
+  )
+}
+
+/** Ensō: a single brush circle that draws itself. Used for empty and loading moments. */
+export function Enso({ size = 96, className, children }: { size?: number; className?: string; children?: ReactNode }) {
+  return (
+    <span className={`relative inline-grid place-items-center ${className ?? ''}`} style={{ width: size, height: size }}>
+      <svg viewBox="0 0 120 120" className="absolute inset-0 size-full" aria-hidden>
+        <path d="M78 18 C40 8 10 38 14 70 C18 100 52 114 80 102 C104 92 112 62 100 40" fill="none" style={{ stroke: 'var(--color-fg)' }} strokeWidth="9" strokeLinecap="round" pathLength={1} strokeDasharray="1" className="enso-draw" />
+        <path d="M100 40 C96 32 90 26 84 22" fill="none" style={{ stroke: 'var(--color-fg)' }} strokeWidth="3" strokeLinecap="round" opacity=".55" pathLength={1} strokeDasharray="1" className="enso-draw [animation-delay:.75s]" />
+      </svg>
+      {children && <span className="relative">{children}</span>}
+    </span>
+  )
+}
+
+/** Empty state: an invitation to act, never an apology. */
+export function EmptyState({ title, text, action, small }: { title: string; text?: string; action?: ReactNode; small?: boolean }) {
+  return (
+    <div className={`ink-in flex flex-col items-center text-center ${small ? 'gap-2 py-6' : 'gap-3 py-12'}`}>
+      <Enso size={small ? 56 : 96}>
+        <span className={`kanji text-shu ${small ? 'text-lg' : 'text-3xl'}`}>無</span>
+      </Enso>
+      <p className={`display ${small ? 'text-[17px]' : 'text-[22px]'}`}>{title}</p>
+      {text && <p className="max-w-[46ch] text-[16px] text-dim">{text}</p>}
+      {action}
+    </div>
+  )
+}
+
+/** First-visit splash: the ensō draws around the seal, then the page appears. */
+export function Splash({ onDone }: { onDone: () => void }) {
+  useEffect(() => {
+    const t = window.setTimeout(onDone, 1250)
+    return () => window.clearTimeout(t)
+  }, [onDone])
+  return (
+    <div className="splash fixed inset-0 z-[80] grid place-items-center bg-ink" aria-hidden>
+      <Enso size={150}>
+        <span className="splash-seal kanji grid size-14 place-items-center bg-shu text-[30px] text-onshu">侍</span>
+      </Enso>
+    </div>
   )
 }

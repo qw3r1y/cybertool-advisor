@@ -3,7 +3,8 @@ import { agents } from '../data/agents'
 import { questions, type Question } from '../data/questions'
 import { useLang } from '../lib/i18n'
 import { answeredCount, emptyAnswers, rank, type Answers, type Result } from '../lib/score'
-import { Brush, KANJI_NUM, SamuraiArt } from './art'
+import { rising } from '../lib/insights'
+import { KANJI_NUM, SamuraiArt } from './art'
 import { Choice } from './Choice'
 import { Results } from './Results'
 import { Btn, cx, Meter } from './ui'
@@ -18,12 +19,30 @@ interface Props {
   onOpen: (id: string) => void
 }
 
+// Quick mode asks only what decides most rankings: what you test, which model you can use, and your machine.
+const QUICK_KEYS: Question['key'][] = ['targets', 'providers', 'infra']
+
 export function Advisor({ answers, setAnswers, step, setStep, compare, onToggleCompare, onOpen }: Props) {
   const results = useMemo(() => rank(agents, { ...emptyAnswers, ...answers }), [answers])
+  const [quick, setQuickState] = useState(() => localStorage.getItem('cta-quick') === '1')
+  const setQuick = (v: boolean) => {
+    localStorage.setItem('cta-quick', v ? '1' : '0')
+    setQuickState(v)
+  }
+  const seq = quick ? questions.filter((q) => QUICK_KEYS.includes(q.key)) : questions
 
-  if (step < 0) return <Intro onStart={() => setStep(0)} />
+  if (step < 0)
+    return (
+      <Intro
+        onOpen={onOpen}
+        onStart={(q) => {
+          setQuick(q)
+          setStep(0)
+        }}
+      />
+    )
 
-  if (step >= questions.length) {
+  if (step >= seq.length) {
     return (
       <Results
         results={results}
@@ -32,6 +51,14 @@ export function Advisor({ answers, setAnswers, step, setStep, compare, onToggleC
           setAnswers({ ...emptyAnswers })
           setStep(0)
         }}
+        onFinishQuick={
+          quick
+            ? () => {
+                setQuick(false)
+                setStep(questions.findIndex((q) => !QUICK_KEYS.includes(q.key)))
+              }
+            : undefined
+        }
         compare={compare}
         onToggleCompare={onToggleCompare}
         onOpen={onOpen}
@@ -39,17 +66,12 @@ export function Advisor({ answers, setAnswers, step, setStep, compare, onToggleC
     )
   }
 
-  return <QuestionScreen answers={answers} setAnswers={setAnswers} step={step} setStep={setStep} results={results} onOpen={onOpen} />
+  return <QuestionScreen seq={seq} answers={answers} setAnswers={setAnswers} step={step} setStep={setStep} results={results} onOpen={onOpen} />
 }
 
-function Intro({ onStart }: { onStart: () => void }) {
-  const { lang } = useLang()
+function Intro({ onStart, onOpen }: { onStart: (quick: boolean) => void; onOpen: (id: string) => void }) {
+  const { t, lang } = useLang()
   const L = (en: string, tr: string) => (lang === 'tr' ? tr : en)
-  const stats = [
-    { n: agents.length, l: L('agents checked against their own repos', 'ajan, kendi deposundan kontrol edildi') },
-    { n: 8, l: L('questions, under two minutes', 'soru, iki dakikadan kısa') },
-    { n: 0, l: L('guessed specifications', 'tahmin edilmiş özellik') },
-  ]
   return (
     <section
       className="relative -mx-5 -mt-8 overflow-hidden sm:-mx-8 lg:-mx-14 lg:-mt-12"
@@ -67,7 +89,7 @@ function Intro({ onStart }: { onStart: () => void }) {
             <span className="h-px w-10 bg-kin/60" />
             <span>{L('AI pentest agent advisor', 'AI pentest ajanı danışmanı')}</span>
           </p>
-          <h1 className="display mt-6 text-[clamp(2.6rem,6vw,5.2rem)] leading-[1.02]">
+          <h1 className="display-serif mt-6 text-[clamp(2.6rem,6vw,5.2rem)] leading-[1.02]">
             {L('Choose your', 'Doğru kılıcı')}
             <br />
             {L('blade', 'seç')}
@@ -75,27 +97,23 @@ function Intro({ onStart }: { onStart: () => void }) {
           </h1>
           <p className="mt-6 max-w-[46ch] text-[18px] leading-relaxed text-dim">
             {L(
-              'Twelve autonomous pentest agents, compared on what they really do. Answer eight questions and get a ranked shortlist with the reasons behind every score.',
-              'On iki otonom pentest ajanı, gerçekte ne yaptıklarına göre karşılaştırıldı. Sekiz soruyu cevapla, her puanın gerekçesiyle birlikte sıralı bir kısa liste al.',
+              `No need to read ${agents.length} READMEs. Answer three questions and see which agent fits your target, your model and your machine, with the reason for every pick.`,
+              `${agents.length} reponun README’sini okumana gerek yok. Üç soruyu cevapla; hedefine, modeline ve makinene uyan ajanı her seçimin gerekçesiyle gör.`,
             )}
           </p>
           <div className="mt-9 flex flex-wrap items-center gap-4">
-            <Btn kind="primary" onClick={onStart} className="px-8 py-3.5 text-[17px]">
-              {L('Start the questions', 'Sorulara başla')}
+            <Btn kind="primary" onClick={() => onStart(true)} className="px-8 py-3.5 text-[17px]">
+              {L('Find mine in 3 questions', '3 soruda bana uyanı bul')}
+            </Btn>
+            <Btn onClick={() => onStart(false)} className="px-6 py-3.5 text-[17px]">
+              {L('Detailed: 8 questions', 'Detaylı: 8 soru')}
             </Btn>
             <a href="#/catalog" className="text-dim underline decoration-rule-2 underline-offset-4 hover:text-fg hover:decoration-kin">
               {L('Browse all agents', 'Tüm ajanlara göz at')}
             </a>
           </div>
-          <dl className="mt-12 grid max-w-[560px] grid-cols-3 gap-5 border-t border-rule pt-6">
-            {stats.map((s) => (
-              <div key={s.l}>
-                <dt className="sr-only">{s.l}</dt>
-                <dd className="display tabular text-4xl text-kin">{s.n}</dd>
-                <dd className="mt-1 text-sm leading-snug text-dim">{s.l}</dd>
-              </div>
-            ))}
-          </dl>
+          <Rising onOpen={onOpen} />
+          <p className="mt-8 max-w-[56ch] border-l-2 border-shu/60 pl-3 text-[14px] leading-snug text-dim">{t('authorized')}</p>
         </div>
         <SamuraiArt className="pointer-events-none order-first mx-auto -mb-6 w-full max-w-[340px] sm:max-w-[440px] lg:order-none lg:-mr-6 lg:mb-0 lg:max-w-[620px]" />
       </div>
@@ -103,10 +121,37 @@ function Intro({ onStart }: { onStart: () => void }) {
   )
 }
 
-function QuestionScreen({ answers, setAnswers, step, setStep, results, onOpen }: { answers: Answers; setAnswers: (a: Answers) => void; step: number; setStep: (n: number) => void; results: Result[]; onOpen: (id: string) => void }) {
+/** What moved on GitHub since the last weekly check, so the page has news a single repo cannot show. */
+function Rising({ onOpen }: { onOpen: (id: string) => void }) {
+  const { lang } = useLang()
+  const L = (en: string, tr: string) => (lang === 'tr' ? tr : en)
+  const list = rising(4)
+  if (!list.length) return null
+  return (
+    <div className="mt-8 max-w-[560px]">
+      <p className="text-sm text-dim">
+        {L('Rising this week', 'Bu hafta yükselenler')}
+        <a href="#/news" className="ml-3 underline decoration-rule-2 underline-offset-4 hover:text-fg">{L('All changes', 'Tüm değişiklikler')}</a>
+      </p>
+      <ul className="mt-2 flex flex-wrap gap-2">
+        {list.map((x) => (
+          <li key={x.agent.id}>
+            <button type="button" onClick={() => onOpen(x.agent.id)} className="flex items-baseline gap-2 border border-rule bg-deck px-3 py-1.5 text-[16px] hover:border-fg">
+              <span className="font-bold">{x.agent.name}</span>
+              <span className="tabular text-matcha">+{x.delta.toLocaleString(lang === 'tr' ? 'tr-TR' : 'en-US')}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function QuestionScreen({ seq, answers, setAnswers, step, setStep, results, onOpen }: { seq: Question[]; answers: Answers; setAnswers: (a: Answers) => void; step: number; setStep: (n: number) => void; results: Result[]; onOpen: (id: string) => void }) {
   const { t, l, lang } = useLang()
-  const q = questions[step]
-  const isLast = step === questions.length - 1
+  const L = (en: string, tr: string) => (lang === 'tr' ? tr : en)
+  const q = seq[step]
+  const isLast = step === seq.length - 1
   const value = (answers[q.key] ?? (q.multi ? [] : null)) as string[] | string | null
   const hasValue = Array.isArray(value) ? value.length > 0 : !!value
 
@@ -129,14 +174,13 @@ function QuestionScreen({ answers, setAnswers, step, setStep, results, onOpen }:
           {KANJI_NUM[step]}
         </span>
 
-        <Progress step={step} onJump={setStep} answers={answers} />
+        <Progress seq={seq} step={step} onJump={setStep} answers={answers} />
 
         <div key={step} className="ink-in relative">
           <span aria-hidden className="wipe pointer-events-none absolute -inset-x-6 top-8 z-20 h-[calc(100%-2rem)] bg-shu/90" />
           <h1 id="q-title" className="display mt-10 max-w-[20ch] text-[clamp(2.1rem,4.4vw,3.6rem)]">
             {l(q.title)}
           </h1>
-          <Brush className="mt-3 h-3 w-40 text-shu" />
           <p className="mt-5 max-w-[60ch] text-[17px] text-dim">{l(q.why)}</p>
 
           <p className="mt-9 mb-2 text-sm text-faint">{q.multi ? t('pickMany') : t('pickOne')}</p>
@@ -161,10 +205,22 @@ function QuestionScreen({ answers, setAnswers, step, setStep, results, onOpen }:
             <Btn kind="primary" onClick={() => setStep(step + 1)}>
               {isLast ? t('seeResults') : hasValue ? t('next') : t('skip')}
             </Btn>
+            {hasValue && (
+              <Btn
+                kind="quiet"
+                onClick={() => {
+                  setAnswers({ ...answers, [q.key]: q.multi ? [] : null, ...(q.freeText ? { notes: '' } : {}) })
+                  setStep(step + 1)
+                }}
+              >
+                {L('Not sure, skip', 'Emin değilim, atla')}
+              </Btn>
+            )}
             {!isLast && answeredCount(answers) >= 3 && (
-              <Btn kind="quiet" onClick={() => setStep(questions.length)}>{t('seeResults')}</Btn>
+              <Btn kind="quiet" onClick={() => setStep(seq.length)}>{t('seeResults')}</Btn>
             )}
           </div>
+          <p className="mt-3 text-sm text-faint">{L('Not sure? Skip it: skipped questions do not count for or against any agent.', 'Emin değil misin? Atla; atlanan sorular hiçbir ajanın lehine ya da aleyhine sayılmaz.')}</p>
         </div>
       </section>
 
@@ -214,18 +270,18 @@ function OptionList({ q, value, onToggle }: { q: Question; value: string[] | str
   )
 }
 
-function Progress({ step, onJump, answers }: { step: number; onJump: (n: number) => void; answers: Answers }) {
+function Progress({ seq, step, onJump, answers }: { seq: Question[]; step: number; onJump: (n: number) => void; answers: Answers }) {
   const { t, l } = useLang()
   return (
     <nav aria-label={t('question')} className="relative flex items-center gap-5">
       <span className="flex items-baseline gap-2 whitespace-nowrap">
         <span className="kanji text-2xl text-shu">{KANJI_NUM[step]}</span>
         <span className="tabular text-sm text-dim">
-          {t('question')} {step + 1} {t('of')} {questions.length}
+          {t('question')} {step + 1} {t('of')} {seq.length}
         </span>
       </span>
       <ol className="flex max-w-[460px] flex-1 gap-1.5">
-        {questions.map((q, i) => {
+        {seq.map((q, i) => {
           const v = answers[q.key]
           const answered = Array.isArray(v) ? v.length > 0 : !!v
           return (
@@ -253,7 +309,8 @@ function Banzuke({ results, answers, onOpen }: { results: Result[]; answers: Ans
   const [order] = useState(() => results.map((r) => r.agent.id))
   const pos = Object.fromEntries(results.map((r, i) => [r.agent.id, i]))
   const byId = Object.fromEntries(results.map((r) => [r.agent.id, r]))
-  const started = answeredCount(answers) > 0
+  // One answer leaves most agents tied, so the board stays quiet until there is real signal.
+  const started = answeredCount(answers) >= 2
 
   return (
     <aside aria-labelledby="live-title" className="xl:sticky xl:top-8 xl:self-start">
@@ -261,8 +318,8 @@ function Banzuke({ results, answers, onOpen }: { results: Result[]; answers: Ans
         <div className="flex items-center gap-3 border-b border-rule px-5 py-4">
           <span aria-hidden className="kanji text-2xl text-kin">番付</span>
           <div className="min-w-0">
-            <h2 id="live-title" className="wide text-[15px]">{t('liveRanking')}</h2>
-            <p className="text-[13px] text-faint">{t('liveRankingHint')}</p>
+            <h2 id="live-title" className="wide text-[16px]">{t('liveRanking')}</h2>
+            <p className="text-[14px] text-faint">{t('liveRankingHint')}</p>
           </div>
         </div>
         {!started && <p className="px-5 pt-4 text-sm text-dim">{t('emptyLive')}</p>}
@@ -281,7 +338,7 @@ function Banzuke({ results, answers, onOpen }: { results: Result[]; answers: Ans
                   {lead && <span aria-hidden className="absolute inset-y-1 left-0 w-[2px] bg-shu" />}
                   <span className={cx('kanji text-center text-[17px]', lead ? 'text-shu' : 'text-faint')}>{KANJI_NUM[i]}</span>
                   <span className="min-w-0">
-                    <span className="block truncate text-[15px] font-medium">{r.agent.name}</span>
+                    <span className="block truncate text-[16px] font-medium">{r.agent.name}</span>
                     <span className="mt-1.5 block"><Meter value={started ? r.score : 0} size="sm" /></span>
                   </span>
                   <span className={cx('display tabular w-9 text-right text-[17px]', started ? (r.score < 40 ? 'text-shu' : 'text-kin') : 'text-faint')}>{started ? r.score : '–'}</span>

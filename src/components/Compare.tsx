@@ -1,12 +1,13 @@
 import { useState, type ReactNode } from 'react'
 import { agentById, agents } from '../data/agents'
+import { emblem } from '../data/emblems'
 import type { Agent, Lang, Target } from '../data/types'
 import { useLang } from '../lib/i18n'
 import { answeredCount, providerLabel, rank, type Answers } from '../lib/score'
 import { TARGET_LABEL } from './AgentProfile'
-import { Brush, Hanko } from './art'
+import { EmptyState, Hanko } from './art'
 import { AccessBoxes, ago, Dots, Mark, META_PROVIDERS } from './marks'
-import { autonomyKey, cx, MaintTag } from './ui'
+import { autonomyKey, Btn, cx, MaintTag } from './ui'
 
 type L2 = (en: string, tr: string) => string
 
@@ -75,10 +76,10 @@ const GROUPS: Group[] = [
           const meta = a.providers.filter((p) => (META_PROVIDERS as readonly string[]).includes(p))
           return (
             <span className="flex flex-wrap gap-1">
-              {direct.slice(0, 5).map((p) => <span key={p} className="bg-deck-2 px-1.5 py-0.5 text-[12px]">{providerLabel(p)}</span>)}
-              {direct.length > 5 && <span className="px-1 py-0.5 text-[12px] text-dim">+{direct.length - 5}</span>}
+              {direct.slice(0, 5).map((p) => <span key={p} className="bg-deck-2 px-1.5 py-0.5 text-[13.5px]">{providerLabel(p)}</span>)}
+              {direct.length > 5 && <span className="px-1 py-0.5 text-[13.5px] text-dim">+{direct.length - 5}</span>}
               {meta.map((p) => (
-                <span key={p} className="border border-dashed border-rule-2 px-1.5 py-0.5 text-[12px]">
+                <span key={p} className="border border-dashed border-rule-2 px-1.5 py-0.5 text-[13.5px]">
                   {({ 'openai-compatible': l === 'tr' ? '+ uyumlu uç nokta' : '+ compatible endpoint', litellm: '+ LiteLLM', 'mcp-client': l === 'tr' ? 'MCP istemcisi' : 'MCP client' } as Record<string, string>)[p]}
                 </span>
               ))}
@@ -117,7 +118,7 @@ const GROUPS: Group[] = [
           const max = Math.max(...agents.map((x) => x.stars))
           return (
             <span className="block">
-              <span className="tabular text-[14px]">{a.stars >= 1000 ? `${(a.stars / 1000).toFixed(1)}k` : a.stars}</span>
+              <span className="tabular text-[15px]">{a.stars >= 1000 ? `${(a.stars / 1000).toFixed(1)}k` : a.stars}</span>
               <span aria-hidden className="mt-1 block h-1 bg-rule"><span className="block h-full bg-fg" style={{ width: `${Math.max(3, (a.stars / max) * 100)}%` }} /></span>
             </span>
           )
@@ -153,6 +154,7 @@ export function Compare({ compare, setCompare, onOpen, answers }: { compare: str
   const { t, lang } = useLang()
   const L: L2 = (en, tr) => (lang === 'tr' ? tr : en)
   const [diffOnly, setDiffOnly] = useState(false)
+  const [q, setQ] = useState('')
   const picked = compare.map((id) => agentById[id]).filter(Boolean)
   const toggle = (id: string) => setCompare(compare.includes(id) ? compare.filter((x) => x !== id) : compare.length >= 5 ? compare : [...compare, id])
 
@@ -167,48 +169,78 @@ export function Compare({ compare, setCompare, onOpen, answers }: { compare: str
   if (answeredCount(answers) > 0) presets.unshift({ l: L('My top 3 from the questions', 'Anketime göre ilk 3'), ids: rank(agents, answers).slice(0, 3).map((r) => r.agent.id) })
 
   const summary = summarize(picked, L)
+  const roster = [...agents].sort((x, y) => y.stars - x.stars).filter((a) => !q.trim() || a.name.toLowerCase().includes(q.trim().toLowerCase()))
 
   return (
     <div>
-      <p aria-hidden className="kanji text-[2.2rem] text-shu">比</p>
       <h1 className="display mt-2 text-[clamp(2.1rem,4.4vw,3.6rem)]">{t('compareTitle')}</h1>
-      <Brush className="mt-3 h-3 w-40 text-shu" />
-      <p className="mt-4 max-w-[64ch] text-dim">{L('Pick up to five agents, or start from a ready-made set.', 'En fazla beş ajan seç ya da hazır bir setle başla.')}</p>
+      <p className="mt-4 max-w-[64ch] text-dim">{L('Pick up to five agents and see them side by side.', 'En fazla beş ajan seç, yan yana gör.')}</p>
+
+      {/* Selection tray: the five places, always in view */}
+      <section aria-label={L('Your selection', 'Seçimin')} className="mt-8 bg-fg p-4 text-paper sm:p-5">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <p className="text-sm text-paper/70">
+            <span className="display tabular mr-1.5 text-[22px] text-paper">{picked.length}</span>/ 5 {L('selected', 'seçildi')}
+          </p>
+          {picked.length > 0 && (
+            <button type="button" onClick={() => setCompare([])} className="text-sm text-paper/60 underline decoration-paper/30 underline-offset-4 hover:text-paper">
+              {L('Clear', 'Temizle')}
+            </button>
+          )}
+        </div>
+        <ol className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+          {Array.from({ length: 5 }, (_, i) => {
+            const a = picked[i]
+            return (
+              <li key={a?.id ?? `empty-${i}`}>
+                {a ? (
+                  <div className="ink-in group relative flex h-[68px] items-center gap-3 bg-paper/[0.07] px-3 ring-1 ring-paper/15">
+                    <Hanko char={emblem(a.id)} size={30} />
+                    <button type="button" onClick={() => onOpen(a.id)} className="display min-w-0 flex-1 truncate text-left text-[16px] hover:underline">{a.name}</button>
+                    <button type="button" onClick={() => toggle(a.id)} aria-label={`${t('remove')} ${a.name}`} className="grid size-7 place-items-center text-paper/50 hover:bg-shu hover:text-onshu">✕</button>
+                  </div>
+                ) : (
+                  <div className="flex h-[68px] items-center gap-3 px-3 text-paper/65 ring-1 ring-paper/20 ring-inset">
+                    <span className="kanji text-[22px]">{['一', '二', '三', '四', '五'][i]}</span>
+                    <span className="text-[14px]">{L('Empty place', 'Boş yer')}</span>
+                  </div>
+                )}
+              </li>
+            )
+          })}
+        </ol>
+      </section>
 
       {/* Ready-made sets */}
-      <div className="mt-7 flex flex-wrap items-center gap-2">
-        <span className="mr-1 text-sm font-bold text-dim">{L('Quick sets', 'Hazır setler')}</span>
-        {presets.map((p) => (
-          <button key={p.l} type="button" onClick={() => setCompare(p.ids)} className="border border-rule-2 bg-deck px-3 py-1.5 text-sm hover:border-fg">
-            {p.l}
-          </button>
-        ))}
-      </div>
-
-      {/* Slots */}
-      <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-5">
-        {Array.from({ length: 5 }, (_, i) => {
-          const a = picked[i]
-          return a ? (
-            <div key={a.id} className="ink-in plate-sm relative flex min-h-[64px] items-center gap-3 bg-fg px-3 py-2 text-paper">
-              <Hanko char={['一', '二', '三', '四', '五'][i]} size={26} />
-              <button type="button" onClick={() => onOpen(a.id)} className="display min-w-0 flex-1 truncate text-left text-[16px] hover:underline">{a.name}</button>
-              <button type="button" onClick={() => toggle(a.id)} aria-label={`${t('remove')} ${a.name}`} className="px-1 text-paper/60 hover:text-paper">✕</button>
-            </div>
-          ) : (
-            <div key={i} className="flex min-h-[64px] items-center justify-center border border-dashed border-rule-2 text-sm text-faint">
-              {L('Empty slot', 'Boş yer')}
-            </div>
+      <div className="-mx-5 mt-5 flex items-center gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
+        <span className="mr-1 shrink-0 text-sm font-bold text-dim">{L('Quick sets', 'Hazır setler')}</span>
+        {presets.map((p) => {
+          const active = p.ids.length > 0 && p.ids.length === compare.length && p.ids.every((id) => compare.includes(id))
+          return (
+            <button key={p.l} type="button" onClick={() => setCompare(p.ids)} className={cx('shrink-0 px-3.5 py-2 text-sm whitespace-nowrap ring-1 transition-colors', active ? 'bg-shu text-onshu ring-shu' : 'bg-deck ring-rule-2 hover:ring-fg')}>
+              {p.l}
+            </button>
           )
         })}
       </div>
 
-      {/* Picker */}
-      <details className="mt-3 border border-rule bg-deck" open={picked.length < 2}>
-        <summary className="cursor-pointer px-4 py-3 text-sm font-bold text-dim hover:text-fg">{L('All agents', 'Tüm ajanlar')} <span className="font-normal text-faint">({compare.length} / 5)</span></summary>
-        <ul className="grid gap-1.5 border-t border-rule p-3 sm:grid-cols-3 lg:grid-cols-4">
-          {[...agents].sort((x, y) => y.stars - x.stars).map((a) => {
-            const on = compare.includes(a.id)
+      {/* Roster: every agent as a tile you can pick */}
+      <details className="group/roster mt-6" open={picked.length < 2}>
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 border-b border-rule pb-3">
+          <span className="wide text-[18px]">{L('Pick agents', 'Ajan seç')}</span>
+          <span className="flex items-center gap-2 text-sm text-dim">
+            {L(`${agents.length} agents`, `${agents.length} ajan`)}
+            <span aria-hidden className="size-2 rotate-45 border-r-[1.5px] border-b-[1.5px] border-current transition-transform group-open/roster:-rotate-[135deg]" />
+          </span>
+        </summary>
+        <label className="relative mt-4 block max-w-[420px]">
+          <span className="sr-only">{t('search')}</span>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={L('Filter by name', 'İsme göre süz')} className="w-full border-b border-rule-2 bg-transparent px-1 py-2 text-[16px] placeholder:text-faint focus:border-shu focus:outline-none" />
+        </label>
+        <ul className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+          {roster.map((a) => {
+            const pos = compare.indexOf(a.id)
+            const on = pos >= 0
             const full = !on && compare.length >= 5
             return (
               <li key={a.id}>
@@ -217,13 +249,20 @@ export function Compare({ compare, setCompare, onOpen, answers }: { compare: str
                   aria-pressed={on}
                   disabled={full}
                   onClick={() => toggle(a.id)}
-                  className={cx('flex w-full items-center justify-between gap-2 border px-3 py-2 text-left transition-colors disabled:opacity-35', on ? 'border-shu bg-shu text-paper' : 'border-rule-2 bg-ink hover:border-fg')}
+                  className={cx(
+                    'group relative flex w-full items-center gap-3 overflow-hidden px-4 py-3.5 text-left ring-1 transition-[background-color,box-shadow,transform] duration-300 ease-[cubic-bezier(.2,.8,.2,1)] disabled:cursor-not-allowed disabled:opacity-40',
+                    on ? 'bg-fg text-paper ring-fg' : 'bg-deck ring-rule hover:-translate-y-0.5 hover:ring-fg',
+                  )}
                 >
-                  <span className="min-w-0">
-                    <span className="display block truncate text-[15px]">{a.name}</span>
-                    <span className={cx('block text-[12px]', on ? 'text-paper/75' : 'text-faint')}>★ {a.stars >= 1000 ? `${(a.stars / 1000).toFixed(1)}k` : a.stars}</span>
+                  <span aria-hidden className={cx('kanji pointer-events-none absolute -right-2 -bottom-4 text-[72px] leading-none text-transparent', on ? '[-webkit-text-stroke:1px_rgba(252,251,248,.18)]' : '[-webkit-text-stroke:1px_rgba(26,23,22,.08)]')}>{emblem(a.id)}</span>
+                  <Hanko char={emblem(a.id)} size={30} tone={on ? 'shu' : 'ink'} />
+                  <span className="relative min-w-0 flex-1">
+                    <span className="display block truncate text-[17px]">{a.name}</span>
+                    <span className={cx('block truncate text-[14px]', on ? 'text-paper/65' : 'text-faint')}>★ {a.stars >= 1000 ? `${(a.stars / 1000).toFixed(1)}k` : a.stars} · {a.targets.slice(0, 3).map((x) => TARGET_LABEL[x][lang]).join(', ')}</span>
                   </span>
-                  <span aria-hidden className={cx('grid size-5 shrink-0 place-items-center text-[12px]', on ? 'bg-paper text-shu' : 'border border-rule-2')}>{on ? '✓' : '+'}</span>
+                  <span aria-hidden className={cx('relative grid size-7 shrink-0 place-items-center text-[14px]', on ? 'kanji bg-shu text-onshu' : 'ring-1 ring-rule-2 transition-colors group-hover:ring-fg')}>
+                    {on ? ['一', '二', '三', '四', '五'][pos] : '+'}
+                  </span>
                 </button>
               </li>
             )
@@ -232,13 +271,19 @@ export function Compare({ compare, setCompare, onOpen, answers }: { compare: str
       </details>
 
       {picked.length < 2 ? (
-        <p className="plate mt-8 border border-dashed border-rule-2 bg-deck p-8 text-dim">{t('compareEmpty')}</p>
+        <div className="plate mt-8 border border-dashed border-rule-2 bg-deck">
+          <EmptyState
+            title={picked.length === 1 ? L('Pick one more agent', 'Bir ajan daha seç') : L('Pick two agents to start', 'Başlamak için iki ajan seç')}
+            text={L('Use a quick set above, or choose from the list of all agents.', 'Yukarıdan hazır bir set kullan ya da tüm ajanlar listesinden seç.')}
+            action={<Btn kind="primary" onClick={() => setCompare(presets[0].ids)} className="mt-1">{presets[0].l}</Btn>}
+          />
+        </div>
       ) : (
         <>
           {summary.length > 0 && (
             <section aria-label={L('Key differences', 'Temel farklar')} className="plate mt-8 border border-fg bg-deck p-5">
               <h2 className="wide flex items-center gap-2 text-[18px]"><span className="kanji text-shu">要</span>{L('Key differences', 'Temel farklar')}</h2>
-              <ul className="mt-3 grid gap-1.5 text-[15px]">
+              <ul className="mt-3 grid gap-1.5 text-[16px]">
                 {summary.map((s) => <li key={s} className="flex gap-2.5"><span aria-hidden className="mt-[9px] size-[6px] shrink-0 rotate-45 bg-shu" />{s}</li>)}
               </ul>
             </section>
@@ -253,7 +298,7 @@ export function Compare({ compare, setCompare, onOpen, answers }: { compare: str
           </div>
 
           <div className="mt-3 overflow-x-auto border border-rule bg-deck">
-            <table className="w-full min-w-[820px] border-collapse text-left text-[14px]">
+            <table className="w-full min-w-[820px] border-collapse text-left text-[15px]">
               <thead>
                 <tr className="border-b border-rule-2 bg-deck-2">
                   <th scope="col" className="sticky left-0 z-10 w-[170px] bg-deck-2 p-3" />
@@ -271,14 +316,14 @@ export function Compare({ compare, setCompare, onOpen, answers }: { compare: str
                   <tbody key={g.kanji}>
                     <tr className="bg-ink">
                       <th colSpan={picked.length + 1} scope="colgroup" className="px-3 pt-5 pb-2 text-left">
-                        <span className="wide flex items-center gap-2 text-[15px]"><span className="kanji text-shu">{g.kanji}</span>{g.title(L)}</span>
+                        <span className="wide flex items-center gap-2 text-[16px]"><span className="kanji text-shu">{g.kanji}</span>{g.title(L)}</span>
                       </th>
                     </tr>
                     {rows.map(({ r, differs }) => {
                       const winners = differs && r.best ? r.best(picked) : []
                       return (
                         <tr key={r.label(L)} className="border-t border-rule">
-                          <th scope="row" className={cx('sticky left-0 z-10 bg-deck p-3 align-top text-[13.5px] font-medium', differs ? 'text-fg' : 'text-faint')}>
+                          <th scope="row" className={cx('sticky left-0 z-10 bg-deck p-3 align-top text-[14.5px] font-medium', differs ? 'text-fg' : 'text-faint')}>
                             <span className="flex items-start gap-2">
                               {differs && <span aria-hidden className="mt-1.5 size-1.5 shrink-0 rotate-45 bg-shu" />}
                               {r.label(L)}

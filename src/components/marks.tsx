@@ -6,7 +6,7 @@ export function Mark({ v, lang, label }: { v: boolean | null; lang: Lang; label?
   const text = v === null ? (lang === 'tr' ? 'Bilinmiyor' : 'Unknown') : v ? (lang === 'tr' ? 'Var' : 'Yes') : lang === 'tr' ? 'Yok' : 'No'
   return (
     <span className={cx('inline-flex items-center gap-1.5', v === true ? 'text-matcha' : v === false ? 'text-faint' : 'text-faint')}>
-      <span aria-hidden className={cx('grid size-[18px] shrink-0 place-items-center text-[12px] font-bold', v === true ? 'bg-matcha text-paper' : v === false ? 'border border-rule-2' : 'border border-dashed border-rule-2')}>
+      <span aria-hidden className={cx('grid size-[18px] shrink-0 place-items-center text-[13.5px] font-bold', v === true ? 'bg-matcha text-paper' : v === false ? 'border border-rule-2' : 'border border-dashed border-rule-2')}>
         {v === true ? '✓' : v === false ? '✕' : '?'}
       </span>
       {label === false ? <span className="sr-only">{text}</span> : <span className={v === true ? 'text-fg' : ''}>{text}</span>}
@@ -42,7 +42,7 @@ export function AccessBoxes({ access, size = 22 }: { access: Access[]; size?: nu
           <abbr
             key={x}
             title={`${ACC_FULL[x]}: ${on ? '✓' : '✕'}`}
-            className={cx('grid place-items-center text-[11px] font-bold no-underline', on ? 'bg-fg text-paper' : 'border border-rule-2 text-faint')}
+            className={cx('grid place-items-center text-[12.5px] font-bold no-underline', on ? 'bg-fg text-paper' : 'border border-rule-2 text-faint')}
             style={{ width: size, height: size }}
           >
             {ACC_SHORT[x]}

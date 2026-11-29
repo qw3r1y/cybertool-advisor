@@ -15,7 +15,7 @@ export function Tag({ children, tone = 'plain' }: { children: ReactNode; tone?: 
   return (
     <span
       className={cx(
-        'inline-flex items-center gap-1.5 border-l-2 bg-deck-2/70 px-2 py-0.5 text-[13px] leading-5 whitespace-nowrap',
+        'inline-flex items-center gap-1.5 border-l-2 bg-deck-2/70 px-2 py-0.5 text-[14px] leading-5 whitespace-nowrap',
         tone === 'plain' && 'border-rule-2 text-dim',
         tone === 'good' && 'border-matcha text-matcha',
         tone === 'warn' && 'border-kin text-kin',
@@ -44,19 +44,58 @@ export function Meter({ value, size = 'md' }: { value: number; size?: 'sm' | 'md
         style={{
           width: `${Math.max(value, 2)}%`,
           clipPath: 'polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%)',
-          background: low ? 'linear-gradient(90deg, #7e1528, #b5223a)' : 'linear-gradient(90deg, #1a1716, #4a403a 75%, #8a7e71)',
+          background: low ? 'linear-gradient(90deg, var(--color-shu-deep), var(--color-shu))' : 'linear-gradient(90deg, var(--color-fg), color-mix(in oklab, var(--color-fg) 55%, var(--color-ink)))',
         }}
       />
     </div>
   )
 }
 
+/** Reasons as short tags; the full sentence is kept as the tooltip and for screen readers. */
+export function ReasonTags({ items, lang }: { items: { tone: Tone; tag: { en: string; tr: string }; text: { en: string; tr: string } }[]; lang: 'en' | 'tr' }) {
+  return (
+    <ul className="flex flex-wrap gap-1.5">
+      {items.map((x, i) => (
+        <li
+          key={i}
+          title={x.text[lang]}
+          className={cx(
+            'inline-flex items-center gap-1.5 py-1 pr-2.5 pl-1.5 text-[15px]',
+            x.tone === 'good' ? 'bg-matcha/[0.09]' : x.tone === 'warn' ? 'bg-[#8a5a00]/[0.09]' : 'bg-shu/[0.08]',
+          )}
+        >
+          <span className="-mt-[3px]"><ToneDot tone={x.tone} /></span>
+          {x.tag[lang]}
+          <span className="sr-only">: {x.text[lang]}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Cost in three short tags; the project's own pricing sentence is the tooltip. */
+export function CostTags({ a, lang }: { a: Agent; lang: 'en' | 'tr' }) {
+  const L = (en: string, tr: string) => (lang === 'tr' ? tr : en)
+  const tags = [
+    a.openSource ? L('Free software', 'Yazılım ücretsiz') : L('Closed source', 'Kapalı kaynak'),
+    a.localLlm ? L('No API bill on a local model', 'Yerel modelle API ücreti yok') : L('You pay the LLM API', 'API ücreti senden'),
+    ...(a.hasCommercialTier ? [L('Paid tier available', 'Ücretli katman var')] : []),
+  ]
+  return (
+    <ul className="flex flex-wrap gap-1.5" title={a.pricing[lang]}>
+      {tags.map((t) => <li key={t} className="bg-deck-2 px-2.5 py-1 text-[15px]">{t}</li>)}
+    </ul>
+  )
+}
+
+/** A reason marker you read at a glance: check for a fit, ! for a caveat, cross for a blocker. */
 export function ToneDot({ tone }: { tone: Tone }) {
   return (
-    <span
-      aria-hidden
-      className={cx('mt-[8px] size-[7px] shrink-0 rotate-45', tone === 'good' ? 'bg-matcha' : tone === 'warn' ? 'bg-kin' : 'bg-shu')}
-    />
+    <svg aria-hidden viewBox="0 0 16 16" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={cx('mt-[3px] size-4 shrink-0', tone === 'good' ? 'stroke-matcha' : tone === 'warn' ? 'stroke-[#8a5a00]' : 'stroke-shu')}>
+      {tone === 'good' && <path d="M3 8.5 6.5 12 13 4.5" />}
+      {tone === 'warn' && <path d="M8 3v6.5M8 13v.01" />}
+      {tone === 'bad' && <path d="M4 4l8 8M12 4l-8 8" />}
+    </svg>
   )
 }
 
@@ -66,7 +105,7 @@ export function CopyCmd({ cmd }: { cmd: string }) {
   return (
     <div className="flex items-stretch overflow-hidden border border-rule-2 bg-ink">
       <span aria-hidden className="w-1 shrink-0 bg-shu" />
-      <code className="min-w-0 flex-1 overflow-x-auto px-3 py-2.5 font-mono text-[13px] whitespace-pre text-fg">{cmd}</code>
+      <code className="min-w-0 flex-1 overflow-x-auto px-3 py-2.5 font-mono text-[14px] whitespace-pre text-fg">{cmd}</code>
       <button
         type="button"
         onClick={() => {
@@ -96,7 +135,7 @@ export function Field({ label, children }: { label: string; children: ReactNode 
   return (
     <div className="grid gap-1 border-t border-rule py-3 sm:grid-cols-[180px_1fr] sm:gap-4">
       <dt className="text-sm text-dim">{label}</dt>
-      <dd className="text-[15px]">{children}</dd>
+      <dd className="text-[16px]">{children}</dd>
     </div>
   )
 }
@@ -121,8 +160,8 @@ export function Btn({ children, onClick, kind = 'ghost', className, ...rest }: {
       type="button"
       onClick={onClick}
       className={cx(
-        'inline-flex items-center justify-center gap-2 px-4 py-2 text-[15px] transition-colors disabled:cursor-not-allowed disabled:opacity-40',
-        kind === 'primary' && 'plate-sm bg-shu px-6 py-2.5 font-bold text-paper hover:bg-[#931a2f]',
+        'inline-flex items-center justify-center gap-2 px-4 py-2 text-[16px] transition-colors disabled:cursor-not-allowed disabled:opacity-40',
+        kind === 'primary' && 'plate-sm bg-shu px-6 py-2.5 font-bold text-onshu hover:bg-[#931a2f]',
         kind === 'ghost' && 'border border-rule-2 text-dim hover:border-kin hover:text-fg',
         kind === 'quiet' && 'px-1 text-dim underline decoration-rule-2 underline-offset-4 hover:text-fg hover:decoration-kin',
         className,
@@ -134,6 +173,7 @@ export function Btn({ children, onClick, kind = 'ghost', className, ...rest }: {
   )
 }
 
+/** Compare toggle: a 比 seal that fills with ink once the agent is in the compare tray. */
 export function CompareButton({ agent, compare, onToggle }: { agent: Agent; compare: string[]; onToggle: (id: string) => void }) {
   const { t } = useLang()
   const inList = compare.includes(agent.id)
@@ -141,15 +181,32 @@ export function CompareButton({ agent, compare, onToggle }: { agent: Agent; comp
   return (
     <button
       type="button"
+      aria-pressed={inList}
       disabled={full}
       title={full ? t('compareFull') : undefined}
       onClick={() => onToggle(agent.id)}
       className={cx(
-        'border px-3 py-1.5 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40',
-        inList ? 'border-matcha/60 bg-matcha/10 text-matcha' : 'border-rule-2 text-dim hover:border-kin hover:text-fg',
+        'group inline-flex h-9 items-stretch overflow-hidden border text-sm whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-40',
+        inList ? 'border-fg bg-fg text-paper' : 'border-rule-2 bg-deck text-fg hover:border-fg',
       )}
     >
-      {inList ? t('inCompare') : t('addCompare')}
+      <span aria-hidden className={cx('kanji grid w-9 place-items-center border-r text-[16px] transition-colors', inList ? 'border-paper/20 bg-shu text-onshu' : 'border-rule-2 text-shu group-hover:border-fg')}>
+        比
+      </span>
+      <span className="flex items-center gap-1.5 px-3">
+        <span aria-hidden className={cx('inline-block w-3 text-center transition-transform duration-300', inList ? 'rotate-0' : 'group-hover:rotate-90')}>{inList ? '✓' : '+'}</span>
+        {inList ? t('inCompare') : t('addCompare')}
+      </span>
     </button>
+  )
+}
+
+/** A score: the number in the display serif, the % sign in the sans, sitting on the cap line so it never drifts. */
+export function Pct({ v, className }: { v: number; className?: string }) {
+  return (
+    <span className={cx('display tabular inline-flex items-baseline leading-none whitespace-nowrap', className)}>
+      {v}
+      <span className="ml-[0.04em] font-sans text-[0.5em] font-medium tracking-normal">%</span>
+    </span>
   )
 }

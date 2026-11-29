@@ -19,7 +19,7 @@ function Seal({ char }: { char: string }) {
   return (
     <span
       aria-hidden
-      className="stamp-in kanji grid size-9 place-items-center border-2 border-paper text-[17px] text-paper"
+      className="stamp-in kanji grid size-9 place-items-center border-2 border-onshu text-[17px] text-onshu"
       style={{ clipPath: 'polygon(4% 3%, 97% 0, 100% 95%, 2% 100%)' }}
     >
       {char}
@@ -44,7 +44,8 @@ export function Choice({ checked, multi, onClick, label, hint, index, compact }:
       role={multi ? 'checkbox' : 'radio'}
       aria-checked={checked}
       onClick={onClick}
-      className={cx('choice group relative isolate flex w-full items-center gap-4 text-left', compact ? 'min-h-[60px] px-4 py-2.5' : 'min-h-[78px] px-5 py-3.5')}
+      title={typeof hint === 'string' ? hint : undefined}
+      className={cx('choice group relative isolate flex w-full items-center gap-4 text-left', compact ? 'min-h-[54px] px-4 py-2' : 'min-h-[64px] px-5 py-3')}
     >
       <BrushFill />
       <span aria-hidden className="absolute inset-x-0 bottom-0 -z-10 h-px bg-rule-2" />
@@ -54,7 +55,6 @@ export function Choice({ checked, multi, onClick, label, hint, index, compact }:
 
       <span className="relative min-w-0 flex-1">
         <span className={cx('c-label display block leading-snug', compact ? 'text-[17px]' : 'text-[21px]')}>{label}</span>
-        {hint && <span className="c-hint mt-0.5 block text-[14px] leading-snug text-dim">{hint}</span>}
       </span>
 
       <span className="relative grid size-9 shrink-0 place-items-center">
