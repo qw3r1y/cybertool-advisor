@@ -75,7 +75,7 @@ const WEIGHTS: Record<Exclude<Dimension, 'notes' | 'resources'>, number> = {
 const NOTES_WEIGHT = 12
 
 // Agents whose documented workflow keeps a human in control of individual steps.
-const HUMAN_IN_LOOP = new Set(['pentestgpt', 'pentestagent', 'redamon', 'artex', 'hexstrike', 'cai'])
+const HUMAN_IN_LOOP = new Set(['pentestgpt', 'pentestagent', 'redamon', 'artex', 'hexstrike', 'cai', 'pwner', 'antares', 'claude-pentest', 'kali-pentest', 'hexestra', 'mitsu', 'aria-x', 'clearwing', 'burp-ai-agent'])
 
 const tl = (en: string, tr: string): L10n => ({ en, tr })
 
@@ -349,17 +349,17 @@ function scoreResources(a: Agent, ans: Answers, r: Reason[], caps: L10n[]): void
 export type Extra = 'cicd' | 'reports' | 'approvals' | 'autofix' | 'offline' | 'webui' | 'verified' | 'ad' | 'graphql' | 'mobile' | 'llmapps' | 'ctf'
 export const EXTRAS: { key: Extra; re: RegExp; ids: string[]; label: L10n; hint: L10n }[] = [
   { key: 'verified', re: /false positive|yanlış pozitif|verif|doğrula|proof|kanıt|\bpoc\b/i, ids: ['shannon', 'pentest-swarm', 'strix', 'neurosploit'], label: tl('Proven findings only', 'Sadece kanıtlı bulgular'), hint: tl('Every finding backed by a working exploit or independent check.', 'Her bulgu çalışan bir istismar ya da bağımsız bir kontrolle kanıtlanmış olsun.') },
-  { key: 'approvals', re: /approv|onay|human|insan/i, ids: ['redamon', 'artex', 'pentestagent'], label: tl('I approve risky steps', 'Riskli adımları ben onaylarım'), hint: tl('The agent stops and asks before exploiting.', 'Ajan istismardan önce durup izin ister.') },
-  { key: 'offline', re: /offline|air.?gap|çevrimdışı|internet(siz| yok)|local only/i, ids: ['pentagi', 'pentest-swarm', 'neurosploit', 'redamon'], label: tl('Fully offline', 'Tamamen çevrimdışı'), hint: tl('Runs on a local model; target data never leaves the machine.', 'Yerel modelle çalışır; hedef verisi makineden çıkmaz.') },
+  { key: 'approvals', re: /approv|onay|human|insan/i, ids: ['redamon', 'artex', 'pentestagent', 'pwner', 'antares', 'kali-pentest', 'claude-pentest', 'mitsu', 'aria-x', 'clearwing'], label: tl('I approve risky steps', 'Riskli adımları ben onaylarım'), hint: tl('The agent stops and asks before exploiting.', 'Ajan istismardan önce durup izin ister.') },
+  { key: 'offline', re: /offline|air.?gap|çevrimdışı|internet(siz| yok)|local only/i, ids: ['pentagi', 'pentest-swarm', 'neurosploit', 'redamon', 'pwner', 't3mp3st', 'aria-x'], label: tl('Fully offline', 'Tamamen çevrimdışı'), hint: tl('Runs on a local model; target data never leaves the machine.', 'Yerel modelle çalışır; hedef verisi makineden çıkmaz.') },
   { key: 'cicd', re: /ci\/?cd|github actions|pipeline/i, ids: ['strix', 'shannon', 'pentest-swarm'], label: tl('CI/CD gate', 'CI/CD kapısı'), hint: tl('Runs on every pull request and blocks risky merges.', 'Her pull request’te çalışır, riskli merge’leri durdurur.') },
   { key: 'autofix', re: /fix|patch|düzelt|remediat/i, ids: ['strix', 'redamon'], label: tl('Fix pull requests', 'Düzeltme PR’ı'), hint: tl('Opens a patch for what it finds.', 'Bulduğu açık için yama açar.') },
-  { key: 'reports', re: /pdf|report|rapor|sarif/i, ids: ['shannon', 'pentagi', 'neurosploit', 'pentest-swarm'], label: tl('Client-ready report', 'Müşteriye verilecek rapor'), hint: tl('PDF, HTML or SARIF output you can hand over.', 'Teslim edebileceğin PDF, HTML veya SARIF çıktı.') },
-  { key: 'webui', re: /dashboard|panel|arayüz|web interface|\bui\b/i, ids: ['pentagi', 'artex', 'redamon', 'pentest-swarm'], label: tl('Web dashboard', 'Web paneli'), hint: tl('Follow runs in a browser instead of a terminal.', 'Çalışmayı terminal yerine tarayıcıdan izle.') },
+  { key: 'reports', re: /pdf|report|rapor|sarif/i, ids: ['shannon', 'pentagi', 'neurosploit', 'pentest-swarm', 'watchtower', 'agent-pentest-skills', 'deepsec', 'opencode-pentester', 'vigilo', 'clearwing', 'aria-x', 'agentic-bug-hunter'], label: tl('Client-ready report', 'Müşteriye verilecek rapor'), hint: tl('PDF, HTML or SARIF output you can hand over.', 'Teslim edebileceğin PDF, HTML veya SARIF çıktı.') },
+  { key: 'webui', re: /dashboard|panel|arayüz|web interface|\bui\b/i, ids: ['pentagi', 'artex', 'redamon', 'pentest-swarm', 'antares', 'hexestra', 't3mp3st', 'bugtraceai', 'nyxstrike', 'aria-x', 'openhack'], label: tl('Web dashboard', 'Web paneli'), hint: tl('Follow runs in a browser instead of a terminal.', 'Çalışmayı terminal yerine tarayıcıdan izle.') },
   { key: 'graphql', re: /graphql/i, ids: ['pentest-swarm'], label: tl('GraphQL', 'GraphQL'), hint: tl('Dedicated GraphQL testing.', 'GraphQL’e özel test.') },
-  { key: 'ad', re: /active directory|kerberos|domain controller/i, ids: ['neurosploit'], label: tl('Active Directory', 'Active Directory'), hint: tl('Domain, Kerberos and AD attack paths.', 'Domain, Kerberos ve AD saldırı yolları.') },
+  { key: 'ad', re: /active directory|kerberos|domain controller/i, ids: ['neurosploit', 'adstrike', 'ares', 'cochise', 'mitsu'], label: tl('Active Directory', 'Active Directory'), hint: tl('Domain, Kerberos and AD attack paths.', 'Domain, Kerberos ve AD saldırı yolları.') },
   { key: 'mobile', re: /mobile|android|\bios\b|apk|ipa|mobil/i, ids: ['neurosploit'], label: tl('Mobile apps', 'Mobil uygulamalar'), hint: tl('APK or IPA analysis.', 'APK veya IPA analizi.') },
   { key: 'llmapps', re: /\bllm\b|prompt injection|jailbreak|chatbot/i, ids: ['neurosploit'], label: tl('LLM apps', 'LLM uygulamaları'), hint: tl('Prompt injection and jailbreak testing.', 'Prompt injection ve jailbreak testi.') },
-  { key: 'ctf', re: /\bctf\b|hack ?the ?box|htb|tryhackme/i, ids: ['pentestgpt', 'artemis', 'pentestagent', 'hexstrike'], label: tl('CTF practice', 'CTF pratiği'), hint: tl('Built for capture-the-flag challenges.', 'Capture-the-flag görevleri için.') },
+  { key: 'ctf', re: /\bctf\b|hack ?the ?box|htb|tryhackme/i, ids: ['pentestgpt', 'artemis', 'pentestagent', 'hexstrike', 'communitytools', 'ctf-agent', 'sapper-v2', 't3mp3st'], label: tl('CTF practice', 'CTF pratiği'), hint: tl('Built for capture-the-flag challenges.', 'Capture-the-flag görevleri için.') },
 ]
 
 function scoreNotes(a: Agent, ans: Answers, r: Reason[]): number | null {

@@ -2,7 +2,8 @@
 @import '@fontsource/shippori-mincho-b1/700.css';
 @import '@fontsource/shippori-mincho-b1/800.css';
 @import '@fontsource-variable/public-sans';
-@import '@fontsource-variable/archivo';
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource-variable/instrument-sans';
 @import 'tailwindcss';
 
 /* Sumi-e on rice paper. Cool paper ground, ink-black text and scores, one
@@ -32,10 +33,10 @@
   --color-alert: #b5223a;
 
   /* Headings: a firm grotesk. The serif is kept for the one hero line on the home page. */
-  --font-display: 'Archivo Variable', 'Public Sans Variable', system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Instrument Sans Variable', system-ui, sans-serif;
   --font-serif: 'Noto Serif Display Variable', 'Yu Mincho', serif;
   --font-kanji: 'Shippori Mincho B1', 'Yu Mincho', serif;
-  --font-sans: 'Public Sans Variable', 'Yu Gothic', system-ui, sans-serif;
+  --font-sans: 'Instrument Sans Variable', 'Public Sans Variable', system-ui, sans-serif;
   --font-mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
 
   --animate-slash: slash 0.9s cubic-bezier(0.7, 0, 0.2, 1) 0.15s both;
@@ -183,6 +184,110 @@
   78% { opacity: 1; transform: scale(1) rotate(-5deg); }
   100% { opacity: 0; transform: scale(1) rotate(-5deg); }
 }
+/* Page change: a sumi brush paints a band across the page, the page's kanji
+   appears in it, then the ink lifts off to the right and the page rises. */
+@keyframes brush-band {
+  0% { clip-path: inset(0 100% 0 0); }
+  38% { clip-path: inset(0 0 0 0); }
+  62% { clip-path: inset(0 0 0 0); }
+  99% { clip-path: inset(0 0 0 100%); visibility: visible; }
+  100% { clip-path: inset(0 0 0 100%); visibility: hidden; }
+}
+@keyframes brush-word {
+  0%, 22% { opacity: 0; transform: translateX(-14px) scale(0.96); filter: blur(4px); }
+  42%, 60% { opacity: 1; transform: none; filter: none; }
+  80%, 100% { opacity: 0; transform: translateX(10px); }
+}
+@keyframes brush-seal {
+  0%, 30% { opacity: 0; transform: scale(1.8) rotate(-16deg); }
+  44% { opacity: 1; transform: scale(0.94) rotate(-5deg); }
+  52%, 64% { opacity: 1; transform: scale(1) rotate(-6deg); }
+  80%, 100% { opacity: 0; transform: scale(1) rotate(-6deg); }
+}
+/* 2. Seal: a large hanko is pressed in the middle of the page and lifts away. */
+@keyframes pt-stamp {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(2.6) rotate(-24deg); }
+  28% { opacity: 1; transform: translate(-50%, -50%) scale(0.9) rotate(-5deg); }
+  38%, 66% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(-7deg); }
+  99% { opacity: 0; transform: translate(-50%, -50%) scale(1.06) rotate(-7deg); visibility: visible; }
+  100% { opacity: 0; visibility: hidden; }
+}
+@keyframes pt-ring {
+  0%, 26% { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+  34% { opacity: 0.5; }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(2.2); }
+}
+/* 3. Ensō: one brush circle is drawn around the page's kanji. */
+@keyframes pt-enso-draw {
+  0% { stroke-dashoffset: 1; }
+  55%, 100% { stroke-dashoffset: 0; }
+}
+@keyframes pt-fade {
+  0% { opacity: 0; }
+  25%, 70% { opacity: 1; }
+  99% { opacity: 0; visibility: visible; }
+  100% { opacity: 0; visibility: hidden; }
+}
+/* 4. Tategaki: a vertical stroke writes the page name top to bottom. */
+@keyframes pt-column {
+  0% { clip-path: inset(0 0 100% 0); }
+  38%, 62% { clip-path: inset(0 0 0 0); }
+  99% { clip-path: inset(100% 0 0 0); visibility: visible; }
+  100% { clip-path: inset(100% 0 0 0); visibility: hidden; }
+}
+/* 5. Ink bleed: the new page spreads out from the middle like ink on wet paper. */
+@keyframes pt-bleed {
+  0% { clip-path: circle(0% at 50% 42%); filter: blur(3px); }
+  100% { clip-path: circle(150% at 50% 42%); filter: none; }
+}
+/* Sakura petals drifting across the intro. */
+@keyframes petal-fall {
+  0% { transform: translate3d(0, -12vh, 0) rotate(0deg); opacity: 0; }
+  10% { opacity: var(--petal-o, 0.7); }
+  50% { transform: translate3d(calc(var(--petal-x, -14vw) * 0.5 + 3vw), 50vh, 0) rotate(260deg); }
+  90% { opacity: var(--petal-o, 0.7); }
+  100% { transform: translate3d(var(--petal-x, -14vw), 112vh, 0) rotate(540deg); opacity: 0; }
+}
+@keyframes petal-sway {
+  0%, 100% { scale: 1 1; }
+  50% { scale: 0.55 1; }
+}
+/* A blade's gleam running across a surface. */
+@keyframes gleam {
+  from { transform: translateX(-130%) skewX(-24deg); }
+  to { transform: translateX(260%) skewX(-24deg); }
+}
+/* A seal pressed down: dips, then settles a little larger. */
+@keyframes stamp-press {
+  0% { transform: scale(1) rotate(-3deg); }
+  40% { transform: scale(0.84) rotate(-11deg); }
+  70% { transform: scale(1.1) rotate(-5deg); }
+  100% { transform: scale(1.04) rotate(-7deg); }
+}
+/* A short burst of petals, played once. */
+@keyframes petal-once {
+  0% { transform: translate3d(0, -8vh, 0) rotate(0deg); opacity: 0; }
+  12% { opacity: var(--petal-o, 0.75); }
+  85% { opacity: var(--petal-o, 0.75); }
+  100% { transform: translate3d(var(--petal-x, -14vw), 95vh, 0) rotate(480deg); opacity: 0; }
+}
+/* Question change: the title is written left to right like a brush line. */
+@keyframes write-in {
+  from { clip-path: inset(-10% 100% -10% 0); }
+  to { clip-path: inset(-10% 0 -10% 0); }
+}
+@keyframes stroke-in {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ink-bloom {
+  0% { opacity: 0; transform: scale(1.25); filter: blur(10px); }
+  100% { opacity: 1; transform: scale(1); filter: none; }
+}
 @keyframes drift {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-6px); }
@@ -235,7 +340,226 @@
   /* Page change: content rises gently into place while a small seal with the
      page's kanji is stamped in the corner and fades away. */
   .page-in {
-    animation: ink-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.08s backwards;
+    animation: ink-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.5s backwards;
+  }
+  .page-brush {
+    position: fixed;
+    inset-inline: 0;
+    top: 50%;
+    z-index: 45;
+    height: clamp(150px, 26vh, 230px);
+    translate: 0 -50%;
+    pointer-events: none;
+    animation: brush-band 1s cubic-bezier(0.65, 0, 0.35, 1) both;
+  }
+  @media (min-width: 1024px) {
+    .page-brush { left: 256px; }
+  }
+  .page-brush .word {
+    animation: brush-word 1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .page-brush .seal {
+    animation: brush-seal 1s cubic-bezier(0.25, 1, 0.5, 1) both;
+  }
+  /* Shared frame for the centred transitions: the middle of the content area. */
+  .pt-center {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    z-index: 45;
+    pointer-events: none;
+  }
+  @media (min-width: 1024px) {
+    .pt-center { left: calc(50% + 128px); }
+  }
+  .pt-stamp {
+    display: grid;
+    place-items: center;
+    width: clamp(130px, 20vh, 190px);
+    aspect-ratio: 1;
+    background: var(--color-shu);
+    color: var(--color-onshu);
+    font-size: clamp(76px, 12vh, 116px);
+    clip-path: polygon(4% 2%, 97% 0, 100% 95%, 2% 100%);
+    box-shadow: inset 0 0 0 6px rgba(255, 248, 236, 0.28);
+    animation: pt-stamp 0.95s cubic-bezier(0.25, 1, 0.5, 1) both;
+  }
+  .pt-ring {
+    width: clamp(130px, 20vh, 190px);
+    aspect-ratio: 1;
+    border: 2px solid var(--color-shu);
+    animation: pt-ring 0.95s ease-out both;
+  }
+  .pt-enso {
+    translate: -50% -50%;
+    width: clamp(180px, 30vh, 270px);
+    aspect-ratio: 1;
+    animation: pt-fade 1.05s ease both;
+  }
+  .pt-enso circle {
+    stroke-dasharray: 1;
+    animation: pt-enso-draw 1.05s cubic-bezier(0.65, 0, 0.35, 1) both;
+  }
+  .pt-column {
+    translate: -50% -50%;
+    width: clamp(96px, 13vh, 130px);
+    height: min(78vh, 620px);
+    animation: pt-column 1s cubic-bezier(0.65, 0, 0.35, 1) both;
+  }
+  .page-bleed {
+    animation: pt-bleed 0.8s cubic-bezier(0.3, 0.7, 0.2, 1) both;
+  }
+  /* The two start doors: an ink shadow lifts them, a blade gleam crosses on hover. */
+  .door {
+    transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.35s ease;
+    filter: drop-shadow(0 0 0 rgba(26, 23, 22, 0));
+  }
+  .door:hover,
+  .door:focus-within {
+    transform: translate(-2px, -3px);
+    filter: drop-shadow(5px 6px 0 rgba(26, 23, 22, 0.22));
+  }
+  .door .gleam {
+    position: absolute;
+    inset: -20% auto -20% 0;
+    width: 38%;
+    background: linear-gradient(90deg, transparent, rgba(255, 252, 245, 0.34) 45%, rgba(255, 252, 245, 0.06) 60%, transparent);
+    transform: translateX(-130%) skewX(-24deg);
+    pointer-events: none;
+  }
+  .door:hover .gleam {
+    animation: gleam 0.75s cubic-bezier(0.5, 0, 0.2, 1) both;
+  }
+  .door .blade {
+    width: 18px;
+    transition: width 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .door:hover .blade {
+    width: 40px;
+  }
+  .door .door-kanji {
+    transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .door:hover .door-kanji {
+    transform: scale(1.12) rotate(-8deg);
+  }
+  .door .ghost {
+    transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.6s;
+  }
+  .door:hover .ghost {
+    transform: translateX(-10px) rotate(-6deg);
+    opacity: 0.2;
+  }
+  /* Primary buttons everywhere get the same blade gleam. */
+  .btn-gleam {
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-gleam::after {
+    content: '';
+    position: absolute;
+    inset: -20% auto -20% 0;
+    width: 40%;
+    background: linear-gradient(90deg, transparent, rgba(255, 252, 245, 0.32) 50%, transparent);
+    transform: translateX(-130%) skewX(-24deg);
+    pointer-events: none;
+  }
+  .btn-gleam:hover::after {
+    animation: gleam 0.7s cubic-bezier(0.5, 0, 0.2, 1) both;
+  }
+  .petal {
+    position: absolute;
+    top: 0;
+    width: var(--petal-s, 12px);
+    height: calc(var(--petal-s, 12px) * 0.72);
+    background: radial-gradient(circle at 30% 35%, #f6c9d1, #e7899a 70%);
+    border-radius: 100% 0 100% 0 / 80% 0 100% 20%;
+    pointer-events: none;
+    animation: petal-fall var(--petal-d, 14s) linear var(--petal-delay, 0s) infinite;
+  }
+  .petal::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: inherit;
+    animation: petal-sway 2.6s ease-in-out infinite;
+  }
+  /* Shared hover vocabulary. `.fx-host` is the element you hover; the rest react to it. */
+  .fx-lift {
+    transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.35s ease;
+  }
+  .fx-lift:hover,
+  .fx-lift:focus-within {
+    transform: translate(-2px, -3px);
+    filter: drop-shadow(5px 6px 0 rgba(26, 23, 22, 0.16));
+  }
+  .fx-sheen {
+    position: relative;
+    overflow: hidden;
+  }
+  .fx-sheen::after {
+    content: '';
+    position: absolute;
+    inset: -20% auto -20% 0;
+    width: 36%;
+    background: linear-gradient(90deg, transparent, rgba(255, 252, 245, 0.22) 50%, transparent);
+    transform: translateX(-130%) skewX(-24deg);
+    pointer-events: none;
+  }
+  .fx-sheen.on-paper::after {
+    background: linear-gradient(90deg, transparent, rgba(181, 34, 58, 0.09) 50%, transparent);
+  }
+  .fx-host:hover .fx-sheen::after,
+  .fx-host.fx-sheen:hover::after {
+    animation: gleam 0.8s cubic-bezier(0.5, 0, 0.2, 1) both;
+  }
+  .fx-host:hover .fx-stamp {
+    animation: stamp-press 0.5s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+  }
+  .fx-turn {
+    transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .fx-host:hover .fx-turn {
+    transform: scale(1.14) rotate(-10deg);
+  }
+  .fx-drift {
+    transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.6s;
+  }
+  .fx-host:hover .fx-drift {
+    transform: translate(-12px, -4px) rotate(-8deg);
+  }
+  .fx-ink {
+    background-image: linear-gradient(var(--color-shu), var(--color-shu));
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    background-size: 0% 2px;
+    transition: background-size 0.45s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  .fx-host:hover .fx-ink {
+    background-size: 100% 2px;
+  }
+  .fx-press {
+    transition: transform 0.15s ease;
+  }
+  .fx-press:active {
+    transform: scale(0.97);
+  }
+  .petal.once {
+    animation: petal-once var(--petal-d, 3.6s) cubic-bezier(0.3, 0.3, 0.6, 1) var(--petal-delay, 0s) 1 both;
+  }
+  .write-in {
+    animation: write-in 0.7s cubic-bezier(0.65, 0, 0.35, 1) both;
+  }
+  .stroke-in {
+    transform-origin: left;
+    animation: stroke-in 0.55s cubic-bezier(0.65, 0, 0.35, 1) 0.45s both;
+  }
+  .rise-in {
+    animation: rise-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .ink-bloom {
+    animation: ink-bloom 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
   .page-seal {
     position: fixed;

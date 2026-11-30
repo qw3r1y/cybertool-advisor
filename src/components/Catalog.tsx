@@ -373,7 +373,7 @@ function AgentCard({ a, feature, index, inCompare, onToggleCompare, onOpen }: { 
   return (
     <li
       className={cx(
-        'reveal group/card relative isolate flex flex-col overflow-hidden bg-deck p-6 transition-[transform,box-shadow] duration-500 ease-[cubic-bezier(.2,.8,.2,1)] hover:-translate-y-1 hover:shadow-[0_22px_44px_-28px_rgba(26,23,22,.45)]',
+        'fx-host reveal group/card relative isolate flex flex-col overflow-hidden bg-deck p-6 transition-[transform,box-shadow] duration-500 ease-[cubic-bezier(.2,.8,.2,1)] hover:-translate-y-1 hover:shadow-[0_22px_44px_-28px_rgba(26,23,22,.45)]',
         feature && 'md:col-span-2 md:row-span-2 md:p-9',
         inCompare ? 'ring-2 ring-shu' : 'ring-1 ring-rule',
         a.maintenance === 'archived' && 'opacity-75',
@@ -387,7 +387,7 @@ function AgentCard({ a, feature, index, inCompare, onToggleCompare, onOpen }: { 
       <span aria-hidden className="absolute inset-x-0 top-0 h-[3px] origin-left scale-x-0 bg-shu transition-transform duration-500 ease-[cubic-bezier(.7,0,.2,1)] group-hover/card:scale-x-100" />
 
       <div className="flex items-center gap-3">
-        <Hanko char={emblem(a.id)} size={feature ? 44 : 34} tone="ink" className="-rotate-3" />
+        <Hanko char={emblem(a.id)} size={feature ? 44 : 34} tone="ink" className="fx-stamp -rotate-3" />
         <span className="flex flex-wrap items-center gap-x-3 text-[14px] text-dim">
           <span className={cx('flex items-center gap-1.5', a.maintenance === 'active' ? 'text-matcha' : a.maintenance === 'archived' ? 'text-shu' : '')}>
             <span aria-hidden className="size-1.5 rotate-45 bg-current" />
@@ -399,7 +399,7 @@ function AgentCard({ a, feature, index, inCompare, onToggleCompare, onOpen }: { 
       </div>
 
       <h2 className="mt-5">
-        <button type="button" onClick={() => onOpen(a.id)} className={cx('display text-left leading-[1.05] hover:text-shu', feature ? 'text-[clamp(2.2rem,4vw,3.4rem)]' : 'text-[26px]')}>
+        <button type="button" onClick={() => onOpen(a.id)} className={cx('fx-ink display text-left leading-[1.05] hover:text-shu', feature ? 'text-[clamp(2.2rem,4vw,3.4rem)]' : 'text-[26px]')}>
           {a.name}
         </button>
       </h2>

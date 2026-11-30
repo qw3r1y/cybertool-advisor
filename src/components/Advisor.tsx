@@ -1,10 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { agents } from '../data/agents'
 import { questions, type Question } from '../data/questions'
 import { useLang } from '../lib/i18n'
 import { answeredCount, emptyAnswers, rank, type Answers, type Result } from '../lib/score'
-import { rising } from '../lib/insights'
-import { KANJI_NUM, SamuraiArt } from './art'
+import { Brush, KANJI_NUM, SamuraiArt } from './art'
 import { Choice } from './Choice'
 import { Results } from './Results'
 import { Btn, cx, Meter } from './ui'
@@ -34,7 +33,6 @@ export function Advisor({ answers, setAnswers, step, setStep, compare, onToggleC
   if (step < 0)
     return (
       <Intro
-        onOpen={onOpen}
         onStart={(q) => {
           setQuick(q)
           setStep(0)
@@ -69,7 +67,7 @@ export function Advisor({ answers, setAnswers, step, setStep, compare, onToggleC
   return <QuestionScreen seq={seq} answers={answers} setAnswers={setAnswers} step={step} setStep={setStep} results={results} onOpen={onOpen} />
 }
 
-function Intro({ onStart, onOpen }: { onStart: (quick: boolean) => void; onOpen: (id: string) => void }) {
+function Intro({ onStart }: { onStart: (quick: boolean) => void }) {
   const { t, lang } = useLang()
   const L = (en: string, tr: string) => (lang === 'tr' ? tr : en)
   return (
@@ -82,6 +80,7 @@ function Intro({ onStart, onOpen }: { onStart: (quick: boolean) => void; onOpen:
       }}
     >
       <div aria-hidden className="seigaiha absolute inset-0 [mask-image:linear-gradient(180deg,transparent,black_30%,black_70%,transparent)]" />
+      <Petals />
       <div className="relative grid items-center gap-6 px-5 pt-10 pb-14 sm:px-8 lg:min-h-[calc(100dvh-1px)] lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:px-14 lg:py-12">
         <div className="relative z-10 animate-rise">
           <p className="flex items-center gap-3 text-kin">
@@ -97,22 +96,45 @@ function Intro({ onStart, onOpen }: { onStart: (quick: boolean) => void; onOpen:
           </h1>
           <p className="mt-6 max-w-[46ch] text-[18px] leading-relaxed text-dim">
             {L(
-              `No need to read ${agents.length} READMEs. Answer three questions and see which agent fits your target, your model and your machine, with the reason for every pick.`,
-              `${agents.length} reponun README’sini okumana gerek yok. Üç soruyu cevapla; hedefine, modeline ve makinene uyan ajanı her seçimin gerekçesiyle gör.`,
+              `${agents.length} agents, 3 questions. See the one that fits you, and why.`,
+              `${agents.length} ajan, 3 soru. Sana uyanı nedeniyle birlikte gör.`,
             )}
           </p>
-          <div className="mt-9 flex flex-wrap items-center gap-4">
-            <Btn kind="primary" onClick={() => onStart(true)} className="px-8 py-3.5 text-[17px]">
-              {L('Find mine in 3 questions', '3 soruda bana uyanı bul')}
-            </Btn>
-            <Btn onClick={() => onStart(false)} className="px-6 py-3.5 text-[17px]">
-              {L('Detailed: 8 questions', 'Detaylı: 8 soru')}
-            </Btn>
-            <a href="#/catalog" className="text-dim underline decoration-rule-2 underline-offset-4 hover:text-fg hover:decoration-kin">
-              {L('Browse all agents', 'Tüm ajanlara göz at')}
-            </a>
+          {/* Two doors: quick in red, detailed in ink. Same size, same shape, clearly two choices. */}
+          <div className="mt-9 grid max-w-[620px] gap-4 sm:grid-cols-2">
+            {[
+              { quick: true, kanji: '速', title: L('Quick', 'Hızlı'), meta: L('3 questions · ~30 s', '3 soru · ~30 sn'), cls: 'bg-[linear-gradient(135deg,#c42a43,#9b1a30)] text-onshu' },
+              { quick: false, kanji: '精', title: L('Detailed', 'Detaylı'), meta: L('8 questions · sharper', '8 soru · daha isabetli'), cls: 'bg-[linear-gradient(135deg,#2a2523,#141110)] text-paper' },
+            ].map((d, i) => (
+              <span key={d.kanji} className="rise-in block" style={{ animationDelay: `${0.25 + i * 0.12}s` }}>
+              <span className="door block">
+                <button
+                  type="button"
+                  onClick={() => onStart(d.quick)}
+                  className={cx('plate-sm relative flex w-full items-center gap-4 overflow-hidden px-5 py-4 text-left', d.cls)}
+                >
+                  {/* A large faint kanji and a seigaiha wave give the surface depth */}
+                  <span aria-hidden className="seigaiha absolute inset-0 opacity-60 mix-blend-soft-light" />
+                  <span aria-hidden className="ghost kanji pointer-events-none absolute -right-3 -bottom-5 text-[104px] leading-none opacity-[0.1]">{d.kanji}</span>
+                  <span aria-hidden className="gleam" />
+                  <span aria-hidden className="door-kanji kanji relative text-[44px] leading-none">{d.kanji}</span>
+                  <span className="relative min-w-0 flex-1">
+                    <span className="display block text-[23px] leading-tight">{d.title}</span>
+                    <span className="mt-1 block text-[14px] opacity-80">{d.meta}</span>
+                  </span>
+                  {/* A blade: a thin line that draws out, with a small tip */}
+                  <span aria-hidden className="relative flex items-center">
+                    <span className="blade block h-[2px] bg-current" />
+                    <span className="block size-0 border-y-[5px] border-l-[8px] border-y-transparent border-l-current" />
+                  </span>
+                </button>
+              </span>
+              </span>
+            ))}
           </div>
-          <Rising onOpen={onOpen} />
+          <a href="#/catalog" className="mt-4 inline-block text-[15px] text-dim underline decoration-rule-2 underline-offset-4 hover:text-fg hover:decoration-kin">
+            {L('Or browse all agents', 'Ya da tüm ajanlara göz at')}
+          </a>
           <p className="mt-8 max-w-[56ch] border-l-2 border-shu/60 pl-3 text-[14px] leading-snug text-dim">{t('authorized')}</p>
         </div>
         <SamuraiArt className="pointer-events-none order-first mx-auto -mb-6 w-full max-w-[340px] sm:max-w-[440px] lg:order-none lg:-mr-6 lg:mb-0 lg:max-w-[620px]" />
@@ -121,28 +143,27 @@ function Intro({ onStart, onOpen }: { onStart: (quick: boolean) => void; onOpen:
   )
 }
 
-/** What moved on GitHub since the last weekly check, so the page has news a single repo cannot show. */
-function Rising({ onOpen }: { onOpen: (id: string) => void }) {
-  const { lang } = useLang()
-  const L = (en: string, tr: string) => (lang === 'tr' ? tr : en)
-  const list = rising(4)
-  if (!list.length) return null
+/** A few sakura petals drifting across the intro; decorative, still under reduced motion. */
+const PETALS = [
+  { l: 8, s: 13, d: 15, delay: -2, x: -12, o: 0.75 },
+  { l: 22, s: 9, d: 19, delay: -9, x: -18, o: 0.55 },
+  { l: 37, s: 14, d: 13, delay: -5, x: -10, o: 0.7 },
+  { l: 51, s: 8, d: 21, delay: -14, x: -22, o: 0.5 },
+  { l: 63, s: 12, d: 16, delay: -1, x: -16, o: 0.7 },
+  { l: 76, s: 10, d: 18, delay: -11, x: -20, o: 0.6 },
+  { l: 88, s: 15, d: 14, delay: -7, x: -14, o: 0.75 },
+  { l: 96, s: 9, d: 22, delay: -16, x: -26, o: 0.5 },
+]
+function Petals() {
   return (
-    <div className="mt-8 max-w-[560px]">
-      <p className="text-sm text-dim">
-        {L('Rising this week', 'Bu hafta yükselenler')}
-        <a href="#/news" className="ml-3 underline decoration-rule-2 underline-offset-4 hover:text-fg">{L('All changes', 'Tüm değişiklikler')}</a>
-      </p>
-      <ul className="mt-2 flex flex-wrap gap-2">
-        {list.map((x) => (
-          <li key={x.agent.id}>
-            <button type="button" onClick={() => onOpen(x.agent.id)} className="flex items-baseline gap-2 border border-rule bg-deck px-3 py-1.5 text-[16px] hover:border-fg">
-              <span className="font-bold">{x.agent.name}</span>
-              <span className="tabular text-matcha">+{x.delta.toLocaleString(lang === 'tr' ? 'tr-TR' : 'en-US')}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden motion-reduce:hidden">
+      {PETALS.map((p, i) => (
+        <span
+          key={i}
+          className="petal"
+          style={{ left: `${p.l}%`, '--petal-s': `${p.s}px`, '--petal-d': `${p.d}s`, '--petal-delay': `${p.delay}s`, '--petal-x': `${p.x}vw`, '--petal-o': p.o } as CSSProperties}
+        />
+      ))}
     </div>
   )
 }
@@ -170,18 +191,18 @@ function QuestionScreen({ seq, answers, setAnswers, step, setStep, results, onOp
   return (
     <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_340px]">
       <section aria-labelledby="q-title" className="relative min-w-0 overflow-x-clip">
-        <span key={`k${step}`} aria-hidden className="ink-in kanji pointer-events-none absolute -top-6 right-0 text-[clamp(8rem,18vw,15rem)] text-transparent select-none [-webkit-text-stroke:1.5px_rgba(200,50,31,.28)]">
+        <span key={`k${step}`} aria-hidden className="ink-bloom kanji pointer-events-none absolute -top-6 right-0 text-[clamp(8rem,18vw,15rem)] text-transparent select-none [-webkit-text-stroke:1.5px_rgba(200,50,31,.28)]">
           {KANJI_NUM[step]}
         </span>
 
         <Progress seq={seq} step={step} onJump={setStep} answers={answers} />
 
-        <div key={step} className="ink-in relative">
-          <span aria-hidden className="wipe pointer-events-none absolute -inset-x-6 top-8 z-20 h-[calc(100%-2rem)] bg-shu/90" />
-          <h1 id="q-title" className="display mt-10 max-w-[20ch] text-[clamp(2.1rem,4.4vw,3.6rem)]">
+        <div key={step} className="relative">
+          <h1 id="q-title" className="write-in display mt-10 max-w-[20ch] text-[clamp(2.1rem,4.4vw,3.6rem)]">
             {l(q.title)}
           </h1>
-          <p className="mt-5 max-w-[60ch] text-[17px] text-dim">{l(q.why)}</p>
+          <Brush className="stroke-in mt-3 h-2.5 w-36 text-shu" />
+          <p className="rise-in mt-4 max-w-[60ch] text-[17px] text-dim" style={{ animationDelay: '0.35s' }}>{l(q.why)}</p>
 
           <p className="mt-9 mb-2 text-sm text-faint">{q.multi ? t('pickMany') : t('pickOne')}</p>
           <OptionList q={q} value={value} onToggle={(v) => toggle(q, v)} />
@@ -252,6 +273,7 @@ function OptionList({ q, value, onToggle }: { q: Question; value: string[] | str
           )}
           <div className={cx('grid gap-x-8', compact ? 'md:grid-cols-2' : 'max-w-[760px]')}>
             {g.opts.map((o) => (
+              <div key={o.value} className="rise-in" style={{ animationDelay: `${0.45 + q.options.indexOf(o) * 0.05}s` }}>
               <Choice
                 key={o.value}
                 checked={isSel(o.value)}
@@ -262,6 +284,7 @@ function OptionList({ q, value, onToggle }: { q: Question; value: string[] | str
                 index={compact ? undefined : KANJI_NUM[q.options.indexOf(o)]}
                 compact={compact}
               />
+              </div>
             ))}
           </div>
         </div>

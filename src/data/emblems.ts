@@ -37,6 +37,39 @@ export const EMBLEM: Record<string, string> = {
   apex: '頂', // apex
   deadend: '終', // dead end
   'cyber-autoagent': '機', // machine
+  pwner: '網', // network
+  watchtower: '塔', // tower
+  blacksmith: '鍛', // forge
+  antares: '宿', // star mansion
+  adstrike: '城', // domain, castle
+  hexestra: '卓', // workbench
+  deepsec: '深', // deep
+  'kali-pentest': '刃', // blade
+  'claude-pentest': '査', // inspection
+  'opencode-pentester': '開', // open
+  communitytools: '輪', // circle, community
+  'pentest-ai-agents': '隊', // squad
+  ares: '戦', // war
+  'agent-pentest-skills': '技', // skill
+  'agentic-bug-hunter': '蟲', // bug
+  'sapper-v2': '工', // sapper, engineer
+  'open-kritt': '析', // analysis
+  'burp-ai-agent': '拡', // extension
+  't3mp3st': '嵐', // storm
+  'clearwing': '翼', // wing
+  'ctf-agent': '旗', // flag
+  'numasec': '端', // terminal
+  'mitsu': '蜜', // mitsu, honey
+  'aida': '援', // aid
+  'openhack': '解', // dissect
+  'bugtraceai': '跡', // trace
+  'nyxstrike': '夜', // nyx, night
+  'aria-x': '歌', // aria
+  'vigilo': '衛', // guard
+  'vulnbot': '弱', // weakness
+  'cochise': '酋', // chief
+  'incalmo': '段', // stages
+  'pentest-harness': '鞍', // harness
 }
 
 export const emblem = (id: string) => EMBLEM[id] ?? '侍'

@@ -161,9 +161,9 @@ function Shell({ L, children }: { L: (en: string, tr: string) => string; childre
 
 function Card({ kanji, title, count, children }: { kanji: string; title: string; count: number; children: ReactNode }) {
   return (
-    <section className="plate ink-in border border-rule bg-deck p-5 sm:p-6">
+    <section className="fx-lift fx-host plate ink-in border border-rule bg-deck p-5 sm:p-6">
       <h2 className="mb-4 flex items-center gap-2.5 text-[17px] font-bold">
-        <span aria-hidden className="kanji text-[20px] text-shu">{kanji}</span>
+        <span aria-hidden className="fx-turn kanji text-[20px] text-shu">{kanji}</span>
         {title}
         <span className="tabular ml-auto text-sm font-normal text-faint">{count}</span>
       </h2>

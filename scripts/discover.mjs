@@ -12,7 +12,7 @@ const read = (rel, fallback) => {
   }
 }
 
-const agentsSrc = readFileSync(new URL('../src/data/agents.ts', import.meta.url), 'utf8')
+const agentsSrc = ['agents.ts', 'agents-batch4.ts', 'agents-batch5.ts'].map((f) => readFileSync(new URL(`../src/data/${f}`, import.meta.url), 'utf8')).join(String.fromCharCode(10))
 const known = new Set([...agentsSrc.matchAll(/https:\/\/github\.com\/([\w.-]+\/[\w.-]+)/g)].map((m) => m[1].toLowerCase()))
 const ignore = new Set(read('../src/data/candidates-ignore.json', { repos: [] }).repos.map((r) => r.repo.toLowerCase()))
 const previous = read('../src/data/candidates.json', { items: [] })

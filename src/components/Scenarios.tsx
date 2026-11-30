@@ -38,9 +38,9 @@ export function Scenarios({ onUse, onCompare, onOpen }: { onUse: (a: Answers) =>
 
       <div key={group} className="mt-6 grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
         {list.map((s, i) => (
-          <div key={s.id} className="reveal" style={{ animationDelay: `${Math.min(i, 8) * 45}ms` }}>
+          <div key={s.id} className="reveal" style={{ animationDelay: `${Math.min(i, 8) * 45}ms` }}><div className="fx-lift fx-host h-full">
             <Card s={s} onUse={onUse} onCompare={onCompare} onOpen={onOpen} />
-          </div>
+          </div></div>
         ))}
       </div>
     </div>
@@ -57,8 +57,8 @@ function Card({ s, onUse, onCompare, onOpen }: { s: Scenario; onUse: (a: Answers
   return (
     <article className="plate group/card flex h-full flex-col border border-rule bg-deck transition-colors hover:border-fg">
       {/* Ink header with the scenario's kanji as a watermark */}
-      <header className="relative overflow-hidden bg-fg px-5 pt-5 pb-4 text-paper">
-        <span aria-hidden className="kanji pointer-events-none absolute -top-4 -right-2 text-[120px] leading-none text-transparent [-webkit-text-stroke:1px_rgba(252,251,248,.22)] transition-transform duration-500 group-hover/card:-translate-x-1 group-hover/card:-rotate-6">
+      <header className="fx-sheen relative overflow-hidden bg-fg px-5 pt-5 pb-4 text-paper">
+        <span aria-hidden className="fx-drift kanji pointer-events-none absolute -top-4 -right-2 text-[120px] leading-none text-transparent [-webkit-text-stroke:1px_rgba(252,251,248,.22)]">
           {s.kanji}
         </span>
         <span className="relative flex items-center gap-2 text-[13.5px] text-paper/60">
@@ -73,7 +73,7 @@ function Card({ s, onUse, onCompare, onOpen }: { s: Scenario; onUse: (a: Answers
 
         {first && (
           <button type="button" onClick={() => onOpen(first.agent.id)} className="group mt-5 flex items-center gap-3 border border-shu bg-shu/[0.06] p-3 text-left transition-colors hover:bg-shu/[0.12]">
-            <Hanko char="将" size={32} className="-rotate-3" />
+            <Hanko char="将" size={32} className="fx-stamp -rotate-3" />
             <span className="min-w-0 flex-1">
               <span className="block text-[13.5px] text-dim">{L('Best pick', 'En iyi seçim')}</span>
               <span className="display block truncate text-[20px] group-hover:text-shu">{first.agent.name}</span>

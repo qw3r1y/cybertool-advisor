@@ -3,7 +3,7 @@
 // Hand-verified specifications in agents.ts are never touched.
 import { readFileSync, writeFileSync } from 'node:fs'
 
-const src = readFileSync(new URL('../src/data/agents.ts', import.meta.url), 'utf8')
+const src = ['agents.ts', 'agents-batch4.ts', 'agents-batch5.ts'].map((f) => readFileSync(new URL(`../src/data/${f}`, import.meta.url), 'utf8')).join(String.fromCharCode(10))
 const pairs = [...src.matchAll(/id: '([^']+)',[\s\S]*?repo: 'https:\/\/github\.com\/([^']+)'/g)].map((m) => ({ id: m[1], repo: m[2] }))
 if (!pairs.length) throw new Error('No agents found in agents.ts')
 

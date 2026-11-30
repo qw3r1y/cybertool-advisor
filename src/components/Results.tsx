@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useLang } from '../lib/i18n'
 import { activeAlternative } from '../lib/insights'
 import { providerLabel, type Answers, type Result } from '../lib/score'
@@ -46,7 +46,8 @@ export function Results({ results, answers, onReset, onFinishQuick, compare, onT
   ].filter(Boolean) as string[]
 
   return (
-    <div>
+    <div className="relative">
+      <PetalBurst />
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -69,18 +70,18 @@ export function Results({ results, answers, onReset, onFinishQuick, compare, onT
           const good = r.reasons.filter((x) => x.tone === 'good').length
           const warn = r.reasons.filter((x) => x.tone !== 'good').length
           return (
-            <li key={r.agent.id} className="w-[82%] shrink-0 snap-start sm:w-[60%] md:w-auto">
+            <li key={r.agent.id} className="fx-lift fx-host w-[82%] shrink-0 snap-start sm:w-[60%] md:w-auto">
               <button
                 type="button"
                 aria-pressed={on}
                 onClick={() => inspect(r.agent.id)}
                 className={cx(
-                  'plate group relative flex h-full w-full flex-col overflow-hidden border p-5 text-left transition-colors',
+                  'fx-sheen plate group relative flex h-full w-full flex-col overflow-hidden border p-5 text-left transition-colors', !on && 'on-paper',
                   on ? 'border-fg bg-fg text-paper' : 'border-rule bg-deck hover:border-fg',
                 )}
               >
                 <span className="relative flex items-center gap-2.5">
-                  <Hanko char={emblem(r.agent.id)} size={32} tone={on ? 'shu' : 'ink'} className="-rotate-3" />
+                  <Hanko char={emblem(r.agent.id)} size={32} tone={on ? 'shu' : 'ink'} className="fx-turn -rotate-3" />
                   <span className={cx('text-sm', on ? 'text-paper/75' : 'text-dim')}>{i === 0 ? L('Best fit', 'En uygun') : L(`Rank ${i + 1}`, `${i + 1}. sıra`)}</span>
                 </span>
                 {i === 0 && (
@@ -158,8 +159,6 @@ function Detail({ r, picked, compare, onToggleCompare, onOpen }: { r: Result; pi
   const { t, l, lang } = useLang()
   const L = (en: string, tr: string) => (lang === 'tr' ? tr : en)
   const a = r.agent
-  const good = r.reasons.filter((x) => x.tone === 'good')
-  const bad = r.reasons.filter((x) => x.tone !== 'good')
   const direct = a.providers.filter((p) => !(META_PROVIDERS as readonly string[]).includes(p))
   const meta = a.providers.filter((p) => (META_PROVIDERS as readonly string[]).includes(p))
   // Show the providers you picked first; the rest collapse into a count.
@@ -168,6 +167,9 @@ function Detail({ r, picked, compare, onToggleCompare, onOpen }: { r: Result; pi
   const hidden = direct.length - lead.length
   const [allLlm, setAllLlm] = useState(false)
   const shownLlm = allLlm ? direct : lead
+  const good = r.reasons.filter((x) => x.tone === 'good')
+  const bad = r.reasons.filter((x) => x.tone !== 'good')
+  const alt = activeAlternative(a)
   return (
     <>
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-rule px-5 py-4 sm:px-6">
@@ -177,15 +179,16 @@ function Detail({ r, picked, compare, onToggleCompare, onOpen }: { r: Result; pi
           <span className="text-sm text-dim">{a.license}</span>
         </div>
         <div className="no-print flex flex-wrap gap-2">
-          <Btn onClick={() => onOpen(a.id)} className="py-1.5 text-sm">{t('details')}</Btn>
+          {/* Same height and border as the compare button beside it */}
+          <Btn onClick={() => onOpen(a.id)} className="h-9 py-0 text-sm">{t('details')}</Btn>
           <CompareButton agent={a} compare={compare} onToggle={onToggleCompare} />
         </div>
       </header>
 
-      {activeAlternative(a) && (
+      {alt && (
         <p className="mx-5 mt-4 text-[16px] sm:mx-6">
           {L('This project has slowed down. Closest active alternative: ', 'Bu projenin bakımı yavaşladı. En yakın aktif alternatif: ')}
-          <button type="button" onClick={() => onOpen(activeAlternative(a)!.id)} className="font-bold underline decoration-shu underline-offset-4 hover:text-shu">{activeAlternative(a)!.name}</button>
+          <button type="button" onClick={() => onOpen(alt.id)} className="font-bold underline decoration-shu underline-offset-4 hover:text-shu">{alt.name}</button>
         </p>
       )}
       {r.capped && <p className="mx-5 mt-4 border-l-2 border-shu bg-shu/[0.07] px-4 py-2.5 text-[16px] text-shu sm:mx-6">{t('cappedBecause')} {r.capped[lang]}.</p>}
@@ -299,4 +302,24 @@ function Tile({ k, children }: { k: string; children: ReactNode }) {
 
 function Empty({ children }: { children: ReactNode }) {
   return <p className="text-[16px] text-faint">{children}</p>
+}
+
+/** Petals fall once when the ranking first appears, then are gone. */
+const BURST = [
+  { l: 6, s: 12, d: 3.4, delay: 0.1, x: -8 }, { l: 18, s: 9, d: 4.2, delay: 0.5, x: -12 }, { l: 31, s: 13, d: 3.1, delay: 0.25, x: -6 },
+  { l: 44, s: 8, d: 4.6, delay: 0.8, x: -14 }, { l: 56, s: 12, d: 3.6, delay: 0.15, x: -9 }, { l: 67, s: 10, d: 4.1, delay: 0.6, x: -11 },
+  { l: 78, s: 14, d: 3.3, delay: 0.35, x: -7 }, { l: 89, s: 9, d: 4.4, delay: 0.9, x: -13 }, { l: 95, s: 11, d: 3.8, delay: 0.45, x: -10 },
+]
+function PetalBurst() {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-8 h-[90vh] overflow-hidden motion-reduce:hidden">
+      {BURST.map((p, i) => (
+        <span
+          key={i}
+          className="petal once"
+          style={{ left: `${p.l}%`, '--petal-s': `${p.s}px`, '--petal-d': `${p.d}s`, '--petal-delay': `${p.delay}s`, '--petal-x': `${p.x}vw`, '--petal-o': 0.7 } as CSSProperties}
+        />
+      ))}
+    </div>
+  )
 }

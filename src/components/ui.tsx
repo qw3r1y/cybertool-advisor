@@ -161,7 +161,7 @@ export function Btn({ children, onClick, kind = 'ghost', className, ...rest }: {
       onClick={onClick}
       className={cx(
         'inline-flex items-center justify-center gap-2 px-4 py-2 text-[16px] transition-colors disabled:cursor-not-allowed disabled:opacity-40',
-        kind === 'primary' && 'plate-sm bg-shu px-6 py-2.5 font-bold text-onshu hover:bg-[#931a2f]',
+        kind === 'primary' && 'btn-gleam plate-sm bg-shu px-6 py-2.5 font-bold text-onshu hover:bg-[#931a2f]',
         kind === 'ghost' && 'border border-rule-2 text-dim hover:border-kin hover:text-fg',
         kind === 'quiet' && 'px-1 text-dim underline decoration-rule-2 underline-offset-4 hover:text-fg hover:decoration-kin',
         className,

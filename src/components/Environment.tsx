@@ -177,7 +177,7 @@ export function Environment({ onOpen }: { onOpen: (id: string) => void }) {
                 {OS_OPTS.map((o) => {
                   const on = env.os === o.v
                   return (
-                    <button key={o.v} type="button" role="radio" aria-checked={on} title={l(o.hint)} onClick={() => set('os', o.v)} className={cx('flex flex-col items-start border px-3 py-2.5 text-left transition-colors', on ? 'border-fg bg-fg text-paper' : 'border-rule-2 bg-ink hover:border-fg')}>
+                    <button key={o.v} type="button" role="radio" aria-checked={on} title={l(o.hint)} onClick={() => set('os', o.v)} className={cx('fx-host fx-sheen fx-press flex flex-col items-start border px-3 py-2.5 text-left transition-colors', on ? '' : 'on-paper', on ? 'border-fg bg-fg text-paper' : 'border-rule-2 bg-ink hover:border-fg')}>
                       <span className="text-[15px] font-bold">{l(o.l)}</span>
                     </button>
                   )

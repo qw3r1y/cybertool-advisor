@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { emblem } from '../data/emblems'
-import type { Agent, Lang, Target } from '../data/types'
+import type { Agent, Lang } from '../data/types'
 import { useLang } from '../lib/i18n'
 import { activeAlternative, daysSincePush, isSilent } from '../lib/insights'
 import { providerLabel, type Result } from '../lib/score'
 import { Hanko } from './art'
 import { AccessBoxes, ago, Dots, Mark, META_PROVIDERS } from './marks'
-import { autonomyKey, CompareButton, CopyCmd, cx, hostOf, MaintTag, Meter, Pct, ReasonTags, ToneDot, Unknown } from './ui'
+import { autonomyKey, CompareButton, CopyCmd, cx, hostOf, MaintTag, Meter, Pct, ReasonTags, ToneDot } from './ui'
 
 const PLATFORM: Record<string, string> = { linux: 'Linux', macos: 'macOS', windows: 'Windows', wsl2: 'Windows (WSL2)', kali: 'Kali', docker: 'Docker' }
 export const TARGET_LABEL: Record<string, { en: string; tr: string }> = {
@@ -20,7 +20,6 @@ export const TARGET_LABEL: Record<string, { en: string; tr: string }> = {
   mobile: { en: 'Mobile', tr: 'Mobil' },
   ad: { en: 'Active Directory', tr: 'Active Directory' },
 }
-const ALL_TARGETS: Target[] = ['web', 'api', 'source', 'network', 'cloud', 'ad', 'mobile', 'llm', 'ctf']
 
 type Tab = 'summary' | 'abilities' | 'install' | 'sources'
 
@@ -205,55 +204,47 @@ function Summary({ a, fit, lang, onSwitch }: { a: Agent; fit: Result | null; lan
 function Abilities({ a, lang }: { a: Agent; lang: Lang }) {
   const L = (en: string, tr: string) => (lang === 'tr' ? tr : en)
   const l = (v: { en: string; tr: string }) => v[lang]
+  const steps = [
+    { k: L('Exploits', 'İstismar'), v: a.exploitation },
+    { k: L('Validates', 'Doğrular'), v: a.validation ? true : null },
+    { k: L('Writes a PoC', 'PoC yazar'), v: a.poc },
+    { k: L('Reports', 'Rapor'), v: a.reporting ? true : null },
+    { k: L('Multi-agent', 'Çok ajanlı'), v: a.multiAgent },
+  ]
   return (
     <>
       <Section title={L('What it tests', 'Neyi test eder')}>
         <ul className="flex flex-wrap gap-1.5">
-          {ALL_TARGETS.map((x) => {
-            const on = a.targets.includes(x)
-            return (
-              <li key={x} className={cx('px-2.5 py-1.5 text-[14px]', on ? 'bg-fg text-paper' : 'text-faint line-through decoration-rule-2')}>
-                {TARGET_LABEL[x][lang]}
-                <span className="sr-only">{on ? L(' supported', ' destekleniyor') : L(' not supported', ' desteklenmiyor')}</span>
-              </li>
-            )
-          })}
+          {a.targets.map((x) => <li key={x} className="bg-fg px-2.5 py-1.5 text-[14px] text-paper">{TARGET_LABEL[x][lang]}</li>)}
         </ul>
       </Section>
 
-      <Section title={L('From finding to report', 'Bulgudan rapora')}>
-        <ol className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
-          {[
-            { k: L('Exploits', 'İstismar'), v: a.exploitation },
-            { k: L('Validates', 'Doğrulama'), v: a.validation ? true : null },
-            { k: L('Writes a PoC', 'PoC'), v: a.poc },
-            { k: L('Reports', 'Rapor'), v: a.reporting ? true : null },
-          ].map((s, i) => (
-            <li key={s.k}>
-              <div className="flex items-center gap-1.5 text-[13.5px] text-faint"><span className="kanji text-shu">{['一', '二', '三', '四'][i]}</span>{s.k}</div>
-              <div className="mt-1.5"><Mark v={s.v} lang={lang} /></div>
+      <Section title={L('What it does', 'Ne yapar')}>
+        <ul className="flex flex-wrap gap-1.5">
+          {steps.map((s) => (
+            <li key={s.k} className={cx('inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[14px]', s.v === true ? 'bg-matcha/[0.09]' : 'bg-deck-2 text-dim')}>
+              <span aria-hidden className={cx('font-bold', s.v === true ? 'text-matcha' : 'text-faint')}>{s.v === true ? '✓' : s.v === false ? '✕' : '?'}</span>
+              {s.k}
+              <span className="sr-only">: {s.v === true ? L('yes', 'var') : s.v === false ? L('no', 'yok') : L('unknown', 'bilinmiyor')}</span>
             </li>
           ))}
-        </ol>
+        </ul>
         <dl className="mt-5">
-          <Row k={L('How it validates', 'Nasıl doğrular')}>{a.validation ? l(a.validation) : <Unknown />}</Row>
-          <Row k={L('Reports', 'Raporlar')}>{a.reporting ? a.reporting.join(', ') : <Unknown />}</Row>
           <Row k={L('Your role', 'Senin rolün')}>{l(a.human)}</Row>
-          <Row k={L('Multi-agent', 'Çok ajanlı')}><Mark v={a.multiAgent} lang={lang} /></Row>
+          {a.validation && <Row k={L('How it validates', 'Nasıl doğrular')}>{l(a.validation)}</Row>}
+          {a.reporting && <Row k={L('Report formats', 'Rapor biçimi')}>{a.reporting.join(', ')}</Row>}
         </dl>
       </Section>
 
-      <Section title={L('Vulnerability classes', 'Zafiyet sınıfları')}>
-        {a.vulnClasses ? (
+      {a.vulnClasses && (
+        <Section title={L('Vulnerability classes', 'Zafiyet sınıfları')}>
           <div className="flex flex-wrap gap-1.5">{a.vulnClasses.map((v) => <span key={v} className="bg-deck-2 px-2.5 py-1 text-[14px]">{v}</span>)}</div>
-        ) : (
-          <p className="text-[16px] text-faint">{L('Not listed in the project’s own docs.', 'Projenin kendi dokümanında listelenmemiş.')}</p>
-        )}
-      </Section>
+        </Section>
+      )}
 
-      <Section title={L('Architecture', 'Mimari')}>
+      <Section title={L('How it works', 'Nasıl çalışır')}>
         <p className="max-w-[62ch] text-[16px] leading-relaxed">{l(a.architecture)}</p>
-        {a.language && <p className="mt-2 text-sm text-dim">{L('Written in', 'Yazıldığı dil')}: {a.language}</p>}
+        {a.language && <p className="mt-2 text-[14px] text-dim">{L('Written in', 'Yazıldığı dil')}: {a.language}</p>}
       </Section>
     </>
   )
@@ -269,44 +260,62 @@ function Install({ a, lang }: { a: Agent; lang: Lang }) {
     litellm: L('+ LiteLLM routing (100+ providers)', '+ LiteLLM yönlendirmesi (100+ sağlayıcı)'),
     'mcp-client': L('Your MCP client’s model', 'MCP istemcinin modeli'),
   }
+  // Only what is known; unknown requirements are simply left out here.
   const needs = [
     { k: 'Docker', v: { required: L('Required', 'Gerekli'), optional: L('Optional', 'Opsiyonel'), none: L('Not used', 'Kullanılmıyor') }[a.docker] },
+    { k: L('API key', 'API anahtarı'), v: a.apiKeyRequired ? L('Required', 'Gerekli') : L('Not needed with a local model', 'Yerel modelle gerekmez') },
     { k: 'RAM', v: a.resources?.ram ?? null },
-    { k: L('Disk', 'Disk'), v: a.resources?.disk ?? null },
-    { k: L('API key', 'API anahtarı'), v: a.apiKeyRequired ? L('Required', 'Gerekli') : L('Optional with a local model', 'Yerel modelle gerekmez') },
-  ]
+    { k: 'Disk', v: a.resources?.disk ?? null },
+    { k: L('Runs on', 'Çalıştığı yer'), v: a.platforms.length ? a.platforms.map((p) => PLATFORM[p]).join(', ') : null },
+  ].filter((x) => x.v)
   return (
     <>
-      <Section title={L('LLM providers', 'LLM sağlayıcıları')}>
+      <Section title={L('Install', 'Kurulum')}>
+        <ol className="grid gap-3">
+          <li className="grid grid-cols-[28px_1fr] items-start gap-3">
+            <span className="display grid size-7 place-items-center bg-fg text-[14px] text-paper">1</span>
+            <div className="min-w-0">
+              {a.install ? <CopyCmd cmd={a.install} /> : <p className="pt-0.5 text-[16px]">{a.installNote ? l(a.installNote) : L('Follow the setup in the README.', 'README’deki kurulumu izle.')}</p>}
+            </div>
+          </li>
+          {a.install && a.installNote && (
+            <li className="grid grid-cols-[28px_1fr] items-start gap-3">
+              <span className="display grid size-7 place-items-center bg-fg text-[14px] text-paper">2</span>
+              <p className="pt-0.5 text-[16px]">{l(a.installNote)}</p>
+            </li>
+          )}
+        </ol>
+        <p className="mt-3 text-[14px] text-dim">
+          {l(a.setupWhy)}{' '}
+          <a href={a.repo} target="_blank" rel="noreferrer" className="underline decoration-shu underline-offset-4 hover:text-shu">{L('Full steps in the README', 'Tüm adımlar README’de')}</a>
+        </p>
+      </Section>
+
+      {needs.length > 0 && (
+        <Section title={L('Needs', 'Gereksinimler')}>
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
+            {needs.map((x) => (
+              <div key={x.k}>
+                <dt className="text-[14px] text-faint">{x.k}</dt>
+                <dd className="mt-1 text-[16px]">{x.v}</dd>
+              </div>
+            ))}
+          </dl>
+        </Section>
+      )}
+
+      <Section title={L('Models', 'Modeller')}>
         <div className="flex flex-wrap gap-1.5">
           {direct.map((p) => <span key={p} className="bg-fg px-2.5 py-1 text-[14px] text-paper">{providerLabel(p)}</span>)}
           {meta.map((p) => <span key={p} className="border border-dashed border-rule-2 px-2.5 py-1 text-[14px]">{metaText[p]}</span>)}
         </div>
-        {a.providerNote && <p className="mt-3 max-w-[60ch] text-sm text-dim">{l(a.providerNote)}</p>}
+        {a.providerNote && <p className="mt-3 max-w-[60ch] text-[14px] text-dim">{l(a.providerNote)}</p>}
       </Section>
 
-      <Section title={L('Needs', 'Gereksinimler')}>
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
-          {needs.map((x) => (
-            <div key={x.k}>
-              <dt className="text-[13.5px] text-faint">{x.k}</dt>
-              <dd className="mt-1 text-[16px]">{x.v ?? <Unknown />}</dd>
-            </div>
-          ))}
-        </dl>
-        <p className="mt-4 text-sm text-dim">
-          {L('Runs on', 'Çalıştığı yer')}: {a.platforms.length ? a.platforms.map((p) => PLATFORM[p]).join(', ') : <Unknown />}
-        </p>
-      </Section>
-
-      <Section title={L('Install', 'Kur')}>
-        {a.install ? <CopyCmd cmd={a.install} /> : <p className="text-[16px]">{L('The README walks through an interactive setup instead of one command.', 'README tek komut yerine etkileşimli bir kurulum anlatıyor.')}</p>}
-        {a.installNote && <p className="mt-3 text-[16px]">{l(a.installNote)}</p>}
-        <p className="mt-2 text-sm text-dim">{l(a.setupWhy)}</p>
-        <a href={a.repo} target="_blank" rel="noreferrer" className="mt-3 inline-block text-sm underline decoration-shu decoration-2 underline-offset-4 hover:text-shu">{L('Full instructions in the README', 'Tüm adımlar README’de')}</a>
-        {a.install?.includes('| bash') && <p className="mt-5 border-l-2 border-shu pl-3 text-sm text-dim">{L('Review any script before piping it into a shell.', 'Bir script’i shell’e aktarmadan önce incele.')}</p>}
-        <p className="mt-3 border-l-2 border-shu pl-3 text-sm text-dim">{L('Run it only against systems you own or have written permission to test.', 'Yalnızca sahibi olduğun veya yazılı test izni aldığın sistemlerde çalıştır.')}</p>
-      </Section>
+      <p className="mt-2 border-l-2 border-shu pl-3 text-[14px] text-dim">
+        {a.install?.includes('| bash') && <>{L('Read any script before piping it into a shell. ', 'Bir script’i shell’e aktarmadan önce oku. ')}</>}
+        {L('Run it only against systems you own or have written permission to test.', 'Yalnızca sahibi olduğun veya yazılı test izni aldığın sistemlerde çalıştır.')}
+      </p>
     </>
   )
 }

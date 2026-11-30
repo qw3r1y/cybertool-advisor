@@ -250,12 +250,12 @@ export function Compare({ compare, setCompare, onOpen, answers }: { compare: str
                   disabled={full}
                   onClick={() => toggle(a.id)}
                   className={cx(
-                    'group relative flex w-full items-center gap-3 overflow-hidden px-4 py-3.5 text-left ring-1 transition-[background-color,box-shadow,transform] duration-300 ease-[cubic-bezier(.2,.8,.2,1)] disabled:cursor-not-allowed disabled:opacity-40',
+                    'fx-host fx-sheen on-paper fx-press group relative flex w-full items-center gap-3 overflow-hidden px-4 py-3.5 text-left ring-1 transition-[background-color,box-shadow,transform] duration-300 ease-[cubic-bezier(.2,.8,.2,1)] disabled:cursor-not-allowed disabled:opacity-40',
                     on ? 'bg-fg text-paper ring-fg' : 'bg-deck ring-rule hover:-translate-y-0.5 hover:ring-fg',
                   )}
                 >
                   <span aria-hidden className={cx('kanji pointer-events-none absolute -right-2 -bottom-4 text-[72px] leading-none text-transparent', on ? '[-webkit-text-stroke:1px_rgba(252,251,248,.18)]' : '[-webkit-text-stroke:1px_rgba(26,23,22,.08)]')}>{emblem(a.id)}</span>
-                  <Hanko char={emblem(a.id)} size={30} tone={on ? 'shu' : 'ink'} />
+                  <Hanko char={emblem(a.id)} size={30} tone={on ? 'shu' : 'ink'} className="fx-stamp" />
                   <span className="relative min-w-0 flex-1">
                     <span className="display block truncate text-[17px]">{a.name}</span>
                     <span className={cx('block truncate text-[14px]', on ? 'text-paper/65' : 'text-faint')}>★ {a.stars >= 1000 ? `${(a.stars / 1000).toFixed(1)}k` : a.stars} · {a.targets.slice(0, 3).map((x) => TARGET_LABEL[x][lang]).join(', ')}</span>

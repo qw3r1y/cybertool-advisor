@@ -1,4 +1,6 @@
 import live from './live.json'
+import { batch4 } from './agents-batch4'
+import { batch5 } from './agents-batch5'
 import type { Agent, Maintenance } from './types'
 
 // Every entry was checked against the project's GitHub README and repository
@@ -2241,7 +2243,7 @@ function maintenanceFrom(l: Live): Maintenance {
 
 export const statsUpdatedAt: string = live.updatedAt
 
-export const agents: Agent[] = verified.map((a) => {
+export const agents: Agent[] = [...verified, ...batch4, ...batch5].map((a) => {
   const l = liveRepos[a.id]
   if (!l) return a
   return {
