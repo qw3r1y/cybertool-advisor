@@ -153,6 +153,227 @@
           "release": "v0.3.32"
         }
       }
+    },
+    {
+      "date": "2026-11-30",
+      "repos": {
+        "strix": {
+          "stars": 78400,
+          "lastPush": "2026-11-30",
+          "archived": false,
+          "release": "v1.8.0"
+        },
+        "shannon": {
+          "stars": 52511,
+          "lastPush": "2026-11-25",
+          "archived": false,
+          "release": "v3.6.1"
+        },
+        "pentagi": {
+          "stars": 35332,
+          "lastPush": "2026-11-13",
+          "archived": false,
+          "release": "v2.2.0"
+        },
+        "pentestgpt": {
+          "stars": 16685,
+          "lastPush": "2026-07-14",
+          "archived": false,
+          "release": "v1.0.0"
+        },
+        "hexstrike": {
+          "stars": 14016,
+          "lastPush": "2026-08-03",
+          "archived": false,
+          "release": null
+        },
+        "cai": {
+          "stars": 9885,
+          "lastPush": "2026-08-22",
+          "archived": true,
+          "release": "0.5.10 (PyPI)"
+        },
+        "artemis": {
+          "stars": 579,
+          "lastPush": "2026-04-14",
+          "archived": false,
+          "release": null
+        },
+        "pentestagent": {
+          "stars": 3353,
+          "lastPush": "2026-11-09",
+          "archived": false,
+          "release": null
+        },
+        "pentest-swarm": {
+          "stars": 3352,
+          "lastPush": "2026-11-23",
+          "archived": false,
+          "release": "v0.3.7"
+        },
+        "redamon": {
+          "stars": 3550,
+          "lastPush": "2026-11-29",
+          "archived": false,
+          "release": "v8.0.0"
+        },
+        "neurosploit": {
+          "stars": 1596,
+          "lastPush": "2026-11-30",
+          "archived": false,
+          "release": "v4.4.3"
+        },
+        "artex": {
+          "stars": 2808,
+          "lastPush": "2026-11-27",
+          "archived": false,
+          "release": "v0.3.32"
+        },
+        "decepticon": {
+          "stars": 6995,
+          "lastPush": "2026-11-30",
+          "archived": false,
+          "release": "v2.2.2"
+        },
+        "cyberstrike": {
+          "stars": 3825,
+          "lastPush": "2026-11-30",
+          "archived": false,
+          "release": "v2.0.0"
+        },
+        "pentest-ai": {
+          "stars": 1863,
+          "lastPush": "2026-11-16",
+          "archived": false,
+          "release": "v1.6.2"
+        },
+        "xalgorix": {
+          "stars": 1542,
+          "lastPush": "2026-11-29",
+          "archived": false,
+          "release": "v4.6.213"
+        },
+        "luan1ao": {
+          "stars": 1510,
+          "lastPush": "2026-11-18",
+          "archived": false,
+          "release": "v2.0.0"
+        },
+        "darkmoon": {
+          "stars": 1323,
+          "lastPush": "2026-11-22",
+          "archived": false,
+          "release": "v1.7.0"
+        },
+        "cyber-harness": {
+          "stars": 445,
+          "lastPush": "2026-11-29",
+          "archived": false,
+          "release": "v1.0.0-rc9"
+        },
+        "vulnerator": {
+          "stars": 305,
+          "lastPush": "2026-11-30",
+          "archived": false,
+          "release": "v2.0.0"
+        },
+        "pentest-agents-suite": {
+          "stars": 1393,
+          "lastPush": "2026-06-12",
+          "archived": false,
+          "release": null
+        },
+        "cairn": {
+          "stars": 6278,
+          "lastPush": "2026-09-07",
+          "archived": false,
+          "release": "v0.2.1"
+        },
+        "raptor": {
+          "stars": 4073,
+          "lastPush": "2026-11-30",
+          "archived": false,
+          "release": "v3.1.0"
+        },
+        "guardian": {
+          "stars": 1953,
+          "lastPush": "2026-06-27",
+          "archived": false,
+          "release": "v2.1"
+        },
+        "pentest-copilot": {
+          "stars": 1576,
+          "lastPush": "2026-08-14",
+          "archived": false,
+          "release": null
+        },
+        "pentesterflow": {
+          "stars": 1470,
+          "lastPush": "2026-08-31",
+          "archived": false,
+          "release": "v0.1.20"
+        },
+        "hackingbuddygpt": {
+          "stars": 1355,
+          "lastPush": "2026-10-24",
+          "archived": false,
+          "release": null
+        },
+        "pentestcode": {
+          "stars": 1278,
+          "lastPush": "2026-11-30",
+          "archived": false,
+          "release": "v0.2.7"
+        },
+        "nebula": {
+          "stars": 1175,
+          "lastPush": "2026-11-30",
+          "archived": false,
+          "release": "nebula-v3.0.46"
+        },
+        "airecon": {
+          "stars": 1102,
+          "lastPush": "2026-11-12",
+          "archived": false,
+          "release": "0.1.7-beta"
+        },
+        "cain": {
+          "stars": 959,
+          "lastPush": "2026-10-14",
+          "archived": false,
+          "release": "v0.2.0"
+        },
+        "redcell": {
+          "stars": 484,
+          "lastPush": "2026-11-30",
+          "archived": false,
+          "release": "v0.13.0"
+        },
+        "redai": {
+          "stars": 356,
+          "lastPush": "2026-05-05",
+          "archived": false,
+          "release": null
+        },
+        "apex": {
+          "stars": 339,
+          "lastPush": "2026-11-30",
+          "archived": false,
+          "release": "v2.7.0"
+        },
+        "deadend": {
+          "stars": 338,
+          "lastPush": "2026-08-07",
+          "archived": false,
+          "release": "v0.1.15"
+        },
+        "cyber-autoagent": {
+          "stars": 551,
+          "lastPush": "2025-11-29",
+          "archived": true,
+          "release": "v0.1.3"
+        }
+      }
     }
   ]
 }

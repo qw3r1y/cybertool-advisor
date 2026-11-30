@@ -1,10 +1,10 @@
 {
-  "updatedAt": "2026-11-28",
+  "updatedAt": "2026-11-30",
   "items": [
     {
       "repo": "infobyte/faraday",
       "url": "https://github.com/infobyte/faraday",
-      "stars": 6943,
+      "stars": 7021,
       "description": "Open-source and AI-powered cybersecurity tools for offensive security, vulnerability management, and autonomous pentesting. Built by hackers in Latin America, used worldwide.",
       "pushedAt": "2026-11-27",
       "firstSeen": "2026-11-28",
@@ -13,91 +13,9 @@
       ]
     },
     {
-      "repo": "BitterSecurity/Decepticon",
-      "url": "https://github.com/BitterSecurity/Decepticon",
-      "stars": 6933,
-      "description": "Autonomous Hacking Agent for Red Team",
-      "pushedAt": "2026-11-19",
-      "firstSeen": "2026-11-28",
-      "matched": [
-        "topic:ai-penetration-testing"
-      ]
-    },
-    {
-      "repo": "CyberStrikeus/CyberStrike",
-      "url": "https://github.com/CyberStrikeus/CyberStrike",
-      "stars": 3781,
-      "description": "Open-source AI-powered offensive security harness for automated penetration testing.",
-      "pushedAt": "2026-11-28",
-      "firstSeen": "2026-11-28",
-      "matched": [
-        "topic:ai-pentesting",
-        "topic:ai-penetration-testing"
-      ]
-    },
-    {
-      "repo": "0xSteph/pentest-ai",
-      "url": "https://github.com/0xSteph/pentest-ai",
-      "stars": 1861,
-      "description": "Open-source AI pentester that proves every finding. Machine oracles re-run each exploit; verified bugs ship a proof capsule you can replay yourself.",
-      "pushedAt": "2026-11-16",
-      "firstSeen": "2026-11-28",
-      "matched": [
-        "topic:ai-pentesting",
-        "topic:ai-penetration-testing",
-        "\"ai pentester\" in:name,description"
-      ]
-    },
-    {
-      "repo": "xalgorix/xalgorix",
-      "url": "https://github.com/xalgorix/xalgorix",
-      "stars": 1521,
-      "description": "Open-source AI penetration testing agent that exploit-verifies every finding. Autonomous 22-phase pentests of web apps & APIs with CVSS-scored PDF reports. Self-hosted, bring your own LLM, or run fully local with Ollama.",
-      "pushedAt": "2026-11-28",
-      "firstSeen": "2026-11-28",
-      "matched": [
-        "topic:ai-pentesting",
-        "topic:ai-penetration-testing",
-        "\"penetration testing agent\" in:name,description"
-      ]
-    },
-    {
-      "repo": "SanMuzZzZz/LuaN1aoAgent",
-      "url": "https://github.com/SanMuzZzZz/LuaN1aoAgent",
-      "stars": 1509,
-      "description": "LuaN1aoAgent is a fully autonomous AI-driven penetration testing agent powered by graph-based cognitive reasoning.",
-      "pushedAt": "2026-11-18",
-      "firstSeen": "2026-11-28",
-      "matched": [
-        "\"penetration testing agent\" in:name,description"
-      ]
-    },
-    {
-      "repo": "H-mmer/pentest-agents",
-      "url": "https://github.com/H-mmer/pentest-agents",
-      "stars": 1381,
-      "description": "Bug bounty agent framework for Claude Code, Codex, Gemini, Cursor, Windsurf, Copilot, and OpenClaw — 48 agents, 26 commands, 19 CLI tools, 2 MCP servers, autonomous hunt loops, exploit chain builder.",
-      "pushedAt": "2026-06-12",
-      "firstSeen": "2026-11-28",
-      "matched": [
-        "\"pentest agent\" in:name,description"
-      ]
-    },
-    {
-      "repo": "ASCIT31/Dark-Moon",
-      "url": "https://github.com/ASCIT31/Dark-Moon",
-      "stars": 1319,
-      "description": "Open-source autonomous AI penetration testing. 50 specialist agents across web, API, cloud, Active Directory, Kubernetes, CI/CD and AI/LLM (OWASP LLM Top 10), with an evidence-checked attack-path graph. Runs on a local L",
-      "pushedAt": "2026-11-22",
-      "firstSeen": "2026-11-28",
-      "matched": [
-        "topic:ai-penetration-testing"
-      ]
-    },
-    {
       "repo": "Yeti-791/Tsec-Hackathon",
       "url": "https://github.com/Yeti-791/Tsec-Hackathon",
-      "stars": 897,
+      "stars": 898,
       "description": "腾讯云智能渗透黑客松 Official repository of Autonomous AI Attack-Defense Challenge. Showcasing top open-source projects of LLM-based autonomous penetration agents, including multi-agent collaboration, automated penetration, AI-dri",
       "pushedAt": "2026-11-24",
       "firstSeen": "2026-11-28",
@@ -117,42 +35,20 @@
       ]
     },
     {
-      "repo": "chainreactors/cyber-harness",
-      "url": "https://github.com/chainreactors/cyber-harness",
-      "stars": 439,
-      "description": "AI-driven pi-like agent for cyber security — single binary for  pentest, red team, bug  bounty",
-      "pushedAt": "2026-11-28",
-      "firstSeen": "2026-11-28",
-      "matched": [
-        "topic:ai-pentesting"
-      ]
-    },
-    {
       "repo": "sresarehumantoo/ARTEX-CC",
       "url": "https://github.com/sresarehumantoo/ARTEX-CC",
-      "stars": 341,
+      "stars": 394,
       "description": "Autonomous penetration testing platform for Claude Code. 65 MCP tools, dual-graph architecture, multi-instance coordination, web UI, recording proxy, and evidence capture.",
-      "pushedAt": "2026-11-28",
+      "pushedAt": "2026-11-30",
       "firstSeen": "2026-11-28",
       "matched": [
         "topic:autonomous-pentesting"
       ]
     },
     {
-      "repo": "irraz/vulnerator-ai",
-      "url": "https://github.com/irraz/vulnerator-ai",
-      "stars": 303,
-      "description": "Autonomous OODA-loop pentesting agent. Hermes brain, Kali + Playwright tools over MCP, ATT&CK as the Orient language.",
-      "pushedAt": "2026-11-25",
-      "firstSeen": "2026-11-28",
-      "matched": [
-        "\"pentest agent\" in:name,description"
-      ]
-    },
-    {
       "repo": "Tcotl/AgentCapture",
       "url": "https://github.com/Tcotl/AgentCapture",
-      "stars": 191,
+      "stars": 192,
       "description": "Deception-layer honeypot that captures & reverse-controls AI pentest agents — embedded decoys, prompt-injection counter-offense, MCP honeypot, conversational C2. ",
       "pushedAt": "2026-11-28",
       "firstSeen": "2026-11-28",
@@ -163,7 +59,7 @@
     {
       "repo": "thomasunise/argus",
       "url": "https://github.com/thomasunise/argus",
-      "stars": 153,
+      "stars": 155,
       "description": "Open-source agentic security operations platform:",
       "pushedAt": "2026-11-23",
       "firstSeen": "2026-11-28",
@@ -197,7 +93,7 @@
     {
       "repo": "RuoJi6/AgentMirror",
       "url": "https://github.com/RuoJi6/AgentMirror",
-      "stars": 101,
+      "stars": 104,
       "description": "Honeypot for countering red-team penetration-testing agents, using AI against AI.",
       "pushedAt": "2026-11-22",
       "firstSeen": "2026-11-28",
@@ -208,7 +104,7 @@
     {
       "repo": "humaidhahm/opencode-pentester",
       "url": "https://github.com/humaidhahm/opencode-pentester",
-      "stars": 100,
+      "stars": 102,
       "description": "AI-powered red teaming, and pentesting for web applications via opencode : defensive code audit (17 vulnerability categories) + offensive penetration testing (63 attack categories, 15 agents, 11 domains). ",
       "pushedAt": "2026-11-28",
       "firstSeen": "2026-11-28",
