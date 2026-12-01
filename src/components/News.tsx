@@ -15,6 +15,15 @@ export function News({ onOpen }: { onOpen: (id: string) => void }) {
   const { lang } = useLang()
   const L = (en: string, tr: string) => (lang === 'tr' ? tr : en)
   const [range, setRange] = useState<'last' | 'all'>('last')
+  // Long lists show their top entries; the rest open on request so the two columns stay even.
+  const [open, setOpen] = useState<Record<string, boolean>>({})
+  const cap = <T,>(k: string, arr: T[], n: number) => (open[k] ? arr : arr.slice(0, n))
+  const more = (k: string, total: number, n: number) =>
+    total > n ? (
+      <button type="button" onClick={() => setOpen((o) => ({ ...o, [k]: !o[k] }))} className="mt-4 self-start text-[14px] text-dim underline decoration-rule-2 underline-offset-4 hover:text-fg">
+        {open[k] ? L('Show less', 'Daha az göster') : L(`Show ${total - n} more`, `${total - n} tane daha göster`)}
+      </button>
+    ) : null
 
   const latest = snapshots.at(-1)
   const base = range === 'last' ? snapshots.at(-2) : snapshots[0]
@@ -66,10 +75,10 @@ export function News({ onOpen }: { onOpen: (id: string) => void }) {
       </p>
 
       <div key={`g-${range}`} className="mt-8 grid gap-5 lg:grid-cols-2">
-        <Card kanji="新" title={L('New releases', 'Yeni sürümler')} count={releases.length}>
+        <Card kanji="新" title={L('New releases', 'Yeni sürümler')} count={releases.length} extra={more('rel', releases.length, 4)}>
           {releases.length ? (
             <ol className="relative grid gap-4 border-l-2 border-rule pl-5">
-              {releases.map((r) => (
+              {cap('rel', releases, 4).map((r) => (
                 <li key={r.id} className="relative">
                   <span aria-hidden className="absolute top-1.5 -left-[27px] size-3 rotate-45 bg-shu" />
                   <button type="button" onClick={() => onOpen(r.id)} className="flex items-center gap-2.5 hover:text-shu"><Hanko char={emblem(r.id)} size={26} tone="ink" /><span className="display text-[19px]">{agentById[r.id].name}</span></button>
@@ -87,10 +96,10 @@ export function News({ onOpen }: { onOpen: (id: string) => void }) {
           )}
         </Card>
 
-        <Card kanji="星" title={L('Star growth', 'Yıldız artışı')} count={stars.length}>
+        <Card kanji="星" title={L('Star growth', 'Yıldız artışı')} count={stars.length} extra={more('star', stars.length, 10)}>
           {stars.length ? (
             <ul className="grid gap-2">
-              {stars.map((x, i) => (
+              {cap('star', stars, 10).map((x, i) => (
                 <li key={x.id}>
                   <button type="button" onClick={() => onOpen(x.id)} className="group grid w-full grid-cols-[110px_1fr_64px] items-center gap-3 text-left sm:grid-cols-[150px_1fr_72px]">
                     <span className="flex min-w-0 items-center gap-2"><Hanko char={emblem(x.id)} size={22} tone="ink" /><span className="display truncate text-[15.5px] group-hover:text-shu">{agentById[x.id].name}</span></span>
@@ -110,9 +119,9 @@ export function News({ onOpen }: { onOpen: (id: string) => void }) {
           )}
         </Card>
 
-        <Card kanji="動" title={L('Shipped code', 'Kod gönderenler')} count={pushed.length}>
+        <Card kanji="動" title={L('Shipped code', 'Kod gönderenler')} count={pushed.length} extra={more('push', pushed.length, 12)}>
           <ul className="flex flex-wrap gap-1.5">
-            {pushed.map((id) => (
+            {cap('push', pushed, 12).map((id) => (
               <li key={id}>
                 <button type="button" onClick={() => onOpen(id)} className="flex items-center gap-2 border border-rule-2 bg-ink px-2.5 py-1.5 text-[15px] hover:border-fg">
                   <Hanko char={emblem(id)} size={20} tone="ink" /><span className="display">{agentById[id].name}</span>
@@ -123,10 +132,10 @@ export function News({ onOpen }: { onOpen: (id: string) => void }) {
           </ul>
         </Card>
 
-        <Card kanji="静" title={L('Gone quiet or archived', 'Sessizleşen veya arşivlenen')} count={quiet.length}>
+        <Card kanji="静" title={L('Gone quiet or archived', 'Sessizleşen veya arşivlenen')} count={quiet.length} extra={more('quiet', quiet.length, 6)}>
           {quiet.length ? (
             <ul className="grid gap-2">
-              {quiet.map((a) => (
+              {cap('quiet', quiet, 6).map((a) => (
                 <li key={a.id}>
                   <button type="button" onClick={() => onOpen(a.id)} className="flex w-full items-center justify-between gap-3 border-b border-rule pb-2 text-left hover:text-shu">
                     <span className="flex items-center gap-2.5"><Hanko char={emblem(a.id)} size={24} tone="ink" /><span className="display text-[16px]">{a.name}</span></span>
@@ -159,15 +168,16 @@ function Shell({ L, children }: { L: (en: string, tr: string) => string; childre
   )
 }
 
-function Card({ kanji, title, count, children }: { kanji: string; title: string; count: number; children: ReactNode }) {
+function Card({ kanji, title, count, extra, children }: { kanji: string; title: string; count: number; extra?: ReactNode; children: ReactNode }) {
   return (
-    <section className="fx-lift fx-host plate ink-in border border-rule bg-deck p-5 sm:p-6">
+    <section className="fx-lift fx-host plate ink-in flex h-full flex-col border border-rule bg-deck p-5 sm:p-6">
       <h2 className="mb-4 flex items-center gap-2.5 text-[17px] font-bold">
         <span aria-hidden className="fx-turn kanji text-[20px] text-shu">{kanji}</span>
         {title}
         <span className="tabular ml-auto text-sm font-normal text-faint">{count}</span>
       </h2>
       {children}
+      {extra}
     </section>
   )
 }
